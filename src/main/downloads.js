@@ -17,9 +17,9 @@ const PARTS_DIR = '.hilal';
 const MERGE_EXT = '.dipart';
 const MAX_ITEMS = 60;
 const BROWSER_TEMP = [
-  { ext: '.crdownload', browser: 'Chrome' },
+  { ext: '.crdownload', browser: null }, // Chrome, Edge, Brave... all use this one
   { ext: '.part', browser: 'Firefox' },
-  { ext: '.partial', browser: 'Browser' },
+  { ext: '.partial', browser: null },
   { ext: '.opdownload', browser: 'Opera' },
 ];
 const MIME_EXT = {
@@ -90,6 +90,31 @@ function uniquePath(dir, name, taken) {
   return path.join(dir, `${base} ${Date.now()}${ext}`);
 }
 
+// What the server says about this version of the file, to notice later if it was replaced.
+function versionOf(res) {
+  const date = res.headers.get('last-modified');
+  // Some servers say "modified just now" in every answer, which tells us nothing.
+  const justNow = Math.abs(Date.parse(date) - Date.parse(res.headers.get('date'))) < 2000;
+  return { etag: res.headers.get('etag'), modified: justNow ? null : date };
+}
+
+// Is this answer from another version of the file than the one we started with?
+function wasReplaced(item, res) {
+  const total = /\/(\d+)\s*$/.exec(res.headers.get('content-range') || '');
+  if (total && item.size > 0 && Number(total[1]) !== item.size) return true;
+  const before = item.version || {}; // none when it was started by an older Hilal
+  const now = versionOf(res);
+  // Mirrors of one file can differ in the ETag or in the date, so one of them matching is enough.
+  const checks = ['etag', 'modified'].filter((k) => before[k] && now[k]);
+  return checks.length > 0 && !checks.some((k) => before[k] === now[k]);
+}
+
+// Marks a file as coming from the internet, like browsers do, so Windows checks it before opening it.
+async function markFromInternet(file) {
+  if (process.platform !== 'win32') return;
+  try { await fsp.writeFile(`${file}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n'); } catch { /* not on this kind of disk (FAT, some network drives) */ }
+}
+
 const discard = async (res) => {
   try { await res.body?.cancel(); } catch { /* already closed */ }
 };
@@ -149,7 +174,7 @@ class Task {
   /**
    * Asks for one byte range. Uses the address the link redirected to; if that has expired or was
    * single-use, it goes through the original link again, which usually hands out a fresh one.
-   * Throws when the server won't give exactly that range.
+   * Throws when the server won't give exactly that range, or now has another version of the file.
    */
   async fetchRange(from, to, signal) {
     const it = this.item;
@@ -160,6 +185,10 @@ class Task {
       const res = await this.request(url, { from, to, signal });
       const cr = /bytes\s+(\d+)-/i.exec(res.headers.get('content-range') || '');
       if (res.status === 206 && cr && Number(cr[1]) === from) {
+        if (wasReplaced(it, res)) {
+          await discard(res);
+          throw Object.assign(new Error('The file on the server has changed since this download started. Press retry to download the new one.'), { fatal: true, noResume: true });
+        }
         if (url === it.url && res.url) it.finalUrl = res.url; // a fresh redirect target
         return res;
       }
@@ -288,6 +317,7 @@ class Task {
     it.name = path.basename(it.path);
     it.size = size;
     it.resumable = size > 0 && ranges;
+    it.version = versionOf(res);
     this.firstResponse = res;
     this.m.save();
     this.m.emitUpdate();
@@ -494,6 +524,7 @@ class Task {
       it.path = uniquePath(path.dirname(it.path), path.basename(it.path), this.m.takenPaths(it.id));
       it.name = path.basename(it.path);
     }
+    await markFromInternet(tmp);
     await fsp.rename(tmp, it.path);
   }
 }
@@ -687,8 +718,13 @@ class DownloadManager extends EventEmitter {
     while (this.items.length > MAX_ITEMS) {
       const idx = this.items.map(done).lastIndexOf(true);
       if (idx < 0) break;
-      this.items.splice(idx, 1);
+      this.forget(this.items.splice(idx, 1)[0]);
     }
+  }
+
+  // A failed download keeps its parts so you can retry it; once it's off the list they're useless.
+  forget(it) {
+    if (it.kind === 'direct' && it.status === 'failed') this.cleanup(it);
   }
 
   schedule() {
@@ -747,7 +783,9 @@ class DownloadManager extends EventEmitter {
   }
 
   clearFinished() {
-    this.items = this.items.filter((i) => !['completed', 'canceled', 'failed'].includes(i.status));
+    const finished = this.items.filter((i) => ['completed', 'canceled', 'failed'].includes(i.status));
+    this.items = this.items.filter((i) => !finished.includes(i));
+    for (const it of finished) this.forget(it);
     this.save();
     this.emitUpdate();
   }
