@@ -113,7 +113,7 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 
 ## First steps
 
-1. Click the island, then the **gear** icon, then **City**. Pick your city or press **Detect**. The calculation method is set from your city, and you can change it.
+1. The first time, Hilal asks for your city: pick it from the list or press **Detect**. No azan sounds until you do. The calculation method is set from your city, and you can change both later in Settings (the **gear** icon).
 2. Press **Test azan** to hear it, and choose a voice you like.
 3. Right-click the tray icon (near the clock) and turn on **Start with Windows**.
 
@@ -146,7 +146,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, updates and the downloader), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 
