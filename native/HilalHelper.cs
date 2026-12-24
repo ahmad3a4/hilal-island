@@ -107,6 +107,7 @@ namespace HilalHelper
                 case "micget": Mic.Send("query"); break;
                 case "kbdwatch": KeyboardWatch.Watch(arg == "1"); break;
                 case "kbdget": KeyboardWatch.Report(); break;
+                case "clipwatch": ClipboardWatch.Watch(arg == "1"); break;
                 case "micmute": Mic.Set(arg == "1", p.Length > 2 ? p[2] : "island"); break;
                 case "mictoggle": Mic.Toggle(arg.Length > 0 ? arg : "key"); break;
                 case "devices": ThreadPool.QueueUserWorkItem(delegate { BtDevices.Refresh(true); }); break;
@@ -1036,40 +1037,67 @@ namespace HilalHelper
     // ------------------------------------------------------------ volume keys
 
     // While the island is on screen, the volume keys are handled here so it can show its own
-    // volume pop-up instead of the Windows one. Off (keys go to Windows as usual) when hidden.
+    // volume pop-up instead of the Windows one. When it's hidden (in a game, say) the hook is
+    // removed, so no key press goes through Hilal.
     static class VolumeKeys
     {
         delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
+        [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr hook);
         [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+        [DllImport("user32.dll")] static extern bool PeekMessage(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
+        [DllImport("user32.dll")] static extern bool PostThreadMessage(uint thread, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string name);
 
         [StructLayout(LayoutKind.Sequential)] struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int x, y; }
         [StructLayout(LayoutKind.Sequential)] struct KBDLLHOOKSTRUCT { public uint vk, scan, flags, time; public IntPtr extra; }
 
+        const uint WM_APP_SYNC = 0x8001;
+
         static readonly HookProc Proc = Hook; // must stay referenced while the hook is installed
         static IntPtr hook = IntPtr.Zero;
         static volatile bool enabled;
         static Thread thread;
+        static uint threadId;
 
         public static void Enable(bool on)
         {
             enabled = on;
-            if (on && thread == null)
+            if (thread == null)
             {
+                if (!on) return;
+                var ready = new ManualResetEvent(false);
                 thread = new Thread(Loop);
                 thread.IsBackground = true;
-                thread.Start();
+                thread.Start(ready);
+                ready.WaitOne(2000);
             }
+            PostThreadMessage(threadId, WM_APP_SYNC, IntPtr.Zero, IntPtr.Zero);
         }
 
-        static void Loop()
+        // A hook has to be installed and removed by the thread that reads its messages.
+        static void Loop(object ready)
         {
-            hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, Proc, GetModuleHandle(null), 0);
-            if (hook == IntPtr.Zero) { Out.Log("volume keys: hook failed " + Marshal.GetLastWin32Error()); return; }
             MSG msg;
-            while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0) { }
+            PeekMessage(out msg, IntPtr.Zero, 0, 0, 0); // creates this thread's message queue
+            threadId = GetCurrentThreadId();
+            ((ManualResetEvent)ready).Set();
+            while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0)
+            {
+                if (msg.message != WM_APP_SYNC) continue;
+                if (enabled && hook == IntPtr.Zero)
+                {
+                    hook = SetWindowsHookEx(13 /* WH_KEYBOARD_LL */, Proc, GetModuleHandle(null), 0);
+                    if (hook == IntPtr.Zero) Out.Log("volume keys: hook failed " + Marshal.GetLastWin32Error());
+                }
+                else if (!enabled && hook != IntPtr.Zero)
+                {
+                    UnhookWindowsHookEx(hook);
+                    hook = IntPtr.Zero;
+                }
+            }
         }
 
         static IntPtr Hook(int code, IntPtr wParam, IntPtr lParam)
@@ -1998,6 +2026,42 @@ namespace HilalHelper
             catch { }
             Out.Send("{\"type\":\"kbd\",\"what\":" + Json.Str(what) + ",\"lang\":" + lang + ",\"code\":" + Json.Str(code)
                 + ",\"name\":" + Json.Str(name) + ",\"caps\":" + Json.Bool(caps == 1) + "}");
+        }
+    }
+
+    // --------------------------------------------------------------- clipboard
+
+    // Says when something was copied, by looking at a counter that Windows keeps. What was copied
+    // is not read here; Hilal reads it once, to see if it's a link to a file.
+    static class ClipboardWatch
+    {
+        [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+
+        static readonly object Gate = new object();
+        static Timer timer;
+        static uint last;
+
+        public static void Watch(bool on)
+        {
+            lock (Gate)
+            {
+                if (timer != null) { timer.Dispose(); timer = null; }
+                if (!on) return;
+                last = GetClipboardSequenceNumber();
+                timer = new Timer(delegate { Tick(); }, null, 700, 700);
+            }
+        }
+
+        static void Tick()
+        {
+            lock (Gate)
+            {
+                if (timer == null) return;
+                uint now = GetClipboardSequenceNumber();
+                if (now == last) return;
+                last = now;
+            }
+            Out.Send("{\"type\":\"clipboard\"}");
         }
     }
 

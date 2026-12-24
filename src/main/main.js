@@ -863,32 +863,33 @@ async function readClipboardText() {
   }
 }
 
-let lastClip = null;
-let clipBusy = false;
-function watchClipboard() {
-  readClipboardText().then((t) => { lastClip = t; });
-  setInterval(async () => {
-    if (clipBusy || lastClip === null || !settings.get().downloads.clipboard) return;
-    clipBusy = true;
-    try {
-      const text = await readClipboardText();
-      if (!text || text === lastClip) return;
-      lastClip = text;
-      const t = text.trim();
-      if (t.length > 2048 || /\s/.test(t)) return;
-      let u;
-      try { u = new URL(t); } catch { return; }
-      if (!/^https?:$/.test(u.protocol)) return;
-      let file = '';
-      try { file = decodeURIComponent(u.pathname.split('/').pop() || ''); } catch { file = u.pathname.split('/').pop() || ''; }
-      const ext = path.extname(file).slice(1).toLowerCase();
-      if (!DOWNLOADABLE.has(ext)) return;
-      if (downloads.list().some((i) => i.url === u.href && i.status !== 'canceled')) return;
-      send('clipboard:link', { url: u.href, name: file, host: u.hostname });
-    } finally {
-      clipBusy = false;
-    }
-  }, 1200);
+// The helper says when something was copied, so the clipboard is read once per copy.
+let lastClip = '';
+let clipboardWatching = null;
+function syncClipboardWatch(force = false) {
+  if (!helper) return;
+  const want = settings.get().downloads.clipboard;
+  if (want === clipboardWatching && !force) return;
+  clipboardWatching = want;
+  helper.send('clipwatch', want ? '1' : '0');
+}
+
+async function onCopied() {
+  if (!settings.get().downloads.clipboard) return;
+  const text = await readClipboardText();
+  if (!text || text === lastClip) return;
+  lastClip = text;
+  const t = text.trim();
+  if (t.length > 2048 || /\s/.test(t)) return;
+  let u;
+  try { u = new URL(t); } catch { return; }
+  if (!/^https?:$/.test(u.protocol)) return;
+  let file = '';
+  try { file = decodeURIComponent(u.pathname.split('/').pop() || ''); } catch { file = u.pathname.split('/').pop() || ''; }
+  const ext = path.extname(file).slice(1).toLowerCase();
+  if (!DOWNLOADABLE.has(ext)) return;
+  if (downloads.list().some((i) => i.url === u.href && i.status !== 'canceled')) return;
+  send('clipboard:link', { url: u.href, name: file, host: u.hostname });
 }
 
 // ------------------------------------------------------------------- IPC
@@ -1124,7 +1125,6 @@ async function start() {
   trace('window + tray created');
   syncMicShortcut();
   scheduleUpdateChecks();
-  watchClipboard();
   downloads.watchBrowser(settings.get().downloads.watchBrowser, app.getPath('downloads'));
   if (!DEMO) {
     reminders.start();
@@ -1163,6 +1163,7 @@ async function start() {
     if (sysTimer) helper.send('sysmon', '1');
     helper.send('micget');
     syncKeyboardWatch(true);
+    syncClipboardWatch(true);
     fpsOn = false;
     helper.send('fpsprobe'); // can we count frames? (answers with an 'fps' message)
   });
@@ -1180,6 +1181,7 @@ async function start() {
   });
   helper.on('peaks', (msg) => { if (!demoSound) send('sound:peaks', msg); });
   helper.on('devices', (msg) => onDevices(msg.list || []));
+  helper.on('clipboard', onCopied);
   helper.on('kbd', (msg) => {
     const k = settings.get().keyboard;
     if ((msg.what === 'lang' && k.language) || (msg.what === 'caps' && k.capsLock)) send('kbd', msg);
@@ -1239,6 +1241,7 @@ async function start() {
     if (patch.downloads) {
       downloads.watchBrowser(s.downloads.watchBrowser, app.getPath('downloads'));
       downloads.schedule();
+      syncClipboardWatch();
     }
     if (patch.general && 'launchAtStartup' in patch.general && !process.env.DI_USER_DATA) applyLoginItem(s.general.launchAtStartup);
     if (patch.general && 'hideInFullscreen' in patch.general) {
