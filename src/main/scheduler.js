@@ -67,7 +67,8 @@ class PrayerScheduler extends EventEmitter {
     if (nowDate.toDateString() !== this.dayKey) this.refresh();
     if (this.schedule && now >= this.schedule.next.time) this.refresh();
 
-    const s = this.getSettings().azan;
+    const { azan: s, location } = this.getSettings();
+    if (location.confirmed === false) return; // no city chosen yet: these would be another city's times
     for (const e of this.events) {
       if (!s.prayers[e.key]) continue;
       const preMin = s.preAlertMinutes;

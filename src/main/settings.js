@@ -5,7 +5,8 @@ const { EventEmitter } = require('events');
 
 function createDefaults(app) {
   return {
-    location: { cityId: 'eg-giza', name: 'Giza', ar: 'الجيزة', lat: 30.0131, lon: 31.2089 },
+    // confirmed: you chose this city. Until then the island asks for one and no azan sounds.
+    location: { cityId: 'eg-giza', name: 'Giza', ar: 'الجيزة', lat: 30.0131, lon: 31.2089, confirmed: false },
     prayer: {
       method: 'Egyptian',
       asr: 'Standard', // or 'Hanafi'
@@ -80,6 +81,7 @@ const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function merge(target, patch) {
   const out = { ...target };
   for (const [k, v] of Object.entries(patch || {})) {
+    if (isObject(target[k]) && !isObject(v)) continue; // a damaged section keeps its defaults
     out[k] = isObject(v) && isObject(target[k]) ? merge(target[k], v) : v;
   }
   return out;
@@ -111,6 +113,7 @@ const clamp = (v, lo, hi, fallback) => {
 function sanitize(s, d) {
   s.location.lat = clamp(s.location.lat, -90, 90, d.location.lat);
   s.location.lon = clamp(s.location.lon, -180, 180, d.location.lon);
+  s.location.confirmed = s.location.confirmed === true;
   s.prayer.hijriOffset = Math.round(clamp(s.prayer.hijriOffset, -3, 3, 0));
   for (const k of Object.keys(d.prayer.adjust)) s.prayer.adjust[k] = Math.round(clamp(s.prayer.adjust[k], -60, 60, 0));
   s.azan.volume = clamp(s.azan.volume, 0, 1, d.azan.volume);
@@ -139,17 +142,43 @@ function sanitize(s, d) {
   return s;
 }
 
+// Settings from a file, or null if it's missing or damaged.
+function readSettings(file) {
+  try {
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return isObject(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// Replaces a file only once the new content is safely on the disk.
+function writeWhole(file, text) {
+  const tmp = `${file}.tmp`;
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeFileSync(fd, text, 'utf8');
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, file);
+}
+
 class Settings extends EventEmitter {
   constructor(app) {
     super();
     this.file = path.join(app.getPath('userData'), 'settings.json');
+    this.backup = path.join(app.getPath('userData'), 'settings.backup.json');
     this.defaults = createDefaults(app);
-    let saved = {};
-    try {
-      saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-    } catch {
-      // first run or unreadable file: use defaults
+    let saved = readSettings(this.file);
+    this.problem = !saved && fs.existsSync(this.file) ? 'settings.json was damaged' : '';
+    if (!saved) {
+      saved = readSettings(this.backup);
+      if (this.problem) this.problem += saved ? '; used the backup' : ' and there was no backup; starting over';
     }
+    // Saved by a version that didn't ask for a city yet: keep going with the one it has.
+    if (saved && isObject(saved.location) && saved.location.confirmed === undefined) saved.location.confirmed = true;
     this.data = sanitize(merge(this.defaults, saved), this.defaults);
     this.saveTimer = null;
   }
@@ -160,6 +189,7 @@ class Settings extends EventEmitter {
 
   update(patch) {
     this.data = sanitize(merge(this.data, patch), this.defaults);
+    if (isObject(patch && patch.location)) this.data.location.confirmed = true; // choosing a place, however you do it
     this.scheduleSave();
     this.emit('change', this.data, patch);
     return this.data;
@@ -174,9 +204,9 @@ class Settings extends EventEmitter {
     clearTimeout(this.saveTimer);
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const tmp = `${this.file}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
-      fs.renameSync(tmp, this.file);
+      const text = JSON.stringify(this.data, null, 2);
+      writeWhole(this.file, text);
+      writeWhole(this.backup, text); // read if a power cut ever damages the first one
     } catch (err) {
       console.error('Could not save settings:', err.message);
     }

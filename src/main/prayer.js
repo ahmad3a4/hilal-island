@@ -21,8 +21,8 @@ const METHODS = {
   Russia: { name: 'Muslims of Russia', ar: 'الإدارة الدينية لمسلمي روسيا', fajr: 16, isha: 15 },
   Algeria: { name: 'Algeria', ar: 'الجزائر', fajr: 18, isha: 17 },
   Tunisia: { name: 'Tunisia', ar: 'تونس', fajr: 18, isha: 18 },
-  Morocco: { name: 'Morocco', ar: 'المغرب', fajr: 19, isha: 17 },
-  Jordan: { name: 'Jordan', ar: 'الأردن', fajr: 18, isha: 18 },
+  Morocco: { name: 'Morocco', ar: 'المغرب', fajr: 19, isha: 17, adjust: { dhuhr: 5, maghrib: 5 } },
+  Jordan: { name: 'Jordan', ar: 'الأردن', fajr: 18, isha: 18, adjust: { maghrib: 5 } },
 };
 
 const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -164,60 +164,48 @@ function hijriDate(date, offsetDays = 0) {
   }
 }
 
-/**
- * Everything the UI needs: today's list, the next prayer and the Hijri date.
- */
-function getDaySchedule(now, opts) {
-  const hijri = hijriDate(now, opts.hijriOffset || 0);
-  const ramadan = !!hijri && hijri.month === 9;
-  const today = computeTimes(now, { ...opts, ramadan });
-  const tomorrowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-  const tomorrow = computeTimes(tomorrowDay, { ...opts, ramadan });
-  const isFriday = now.getDay() === 5;
-
-  const list = PRAYERS.map((key) => ({
+/** The six times of the day that is `offset` days from `now` (-1 = yesterday). */
+function prayersOfDay(now, offset, opts) {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+  const hijri = hijriDate(day, opts.hijriOffset || 0);
+  const times = computeTimes(day, { ...opts, ramadan: !!hijri && hijri.month === 9 });
+  const isFriday = day.getDay() === 5;
+  return PRAYERS.map((key) => ({
     key,
     name: key === 'dhuhr' && isFriday ? NAMES_AR.jumuah : NAMES_AR[key],
     nameEn: key === 'dhuhr' && isFriday ? NAMES_EN.jumuah : NAMES_EN[key],
-    time: today[key].getTime(),
+    time: times[key].getTime(),
     azan: AZAN_PRAYERS.includes(key),
+    dayKey: `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`,
   }));
+}
 
-  let next = list.find((p) => p.time > now.getTime());
-  if (!next) {
-    next = { key: 'fajr', name: NAMES_AR.fajr, nameEn: NAMES_EN.fajr, time: tomorrow.fajr.getTime(), azan: true, tomorrow: true };
-  }
+/**
+ * Everything the UI needs: today's list, the prayers still to come and the Hijri date.
+ * Yesterday counts too: in a northern summer its Isha can be after midnight.
+ */
+function getDaySchedule(now, opts) {
+  const list = prayersOfDay(now, 0, opts);
+  const tomorrow = prayersOfDay(now, 1, opts).map((p) => ({ ...p, tomorrow: true }));
+  const upcoming = [...prayersOfDay(now, -1, opts).map((p) => ({ ...p, yesterday: true })), ...list, ...tomorrow]
+    .filter((p) => p.time > now.getTime())
+    .sort((a, b) => a.time - b.time);
   const method = METHODS[opts.method] || METHODS.Egyptian;
   return {
     list,
-    next,
-    tomorrowFajr: tomorrow.fajr.getTime(),
-    hijri,
+    upcoming,
+    next: upcoming[0] || tomorrow[0],
+    hijri: hijriDate(now, opts.hijriOffset || 0),
     method: { id: opts.method, name: method.name, ar: method.ar },
     computedAt: now.getTime(),
   };
 }
 
-/** Upcoming azan events (today + tomorrow) for the scheduler. */
+/** Upcoming azan events for the scheduler: today's, tomorrow's, and yesterday's Isha if it's after midnight. */
 function upcomingAzans(now, opts) {
-  const hijri = hijriDate(now, opts.hijriOffset || 0);
-  const ramadan = !!hijri && hijri.month === 9;
-  const events = [];
-  for (let offset = 0; offset <= 1; offset++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
-    const times = computeTimes(day, { ...opts, ramadan });
-    const isFriday = day.getDay() === 5;
-    for (const key of AZAN_PRAYERS) {
-      events.push({
-        key,
-        name: key === 'dhuhr' && isFriday ? NAMES_AR.jumuah : NAMES_AR[key],
-        nameEn: key === 'dhuhr' && isFriday ? NAMES_EN.jumuah : NAMES_EN[key],
-        time: times[key].getTime(),
-        dayKey: `${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`,
-      });
-    }
-  }
-  return events.filter((e) => e.time > now.getTime() - 60e3).sort((a, b) => a.time - b.time);
+  return [-1, 0, 1].flatMap((offset) => prayersOfDay(now, offset, opts))
+    .filter((e) => e.azan && e.time > now.getTime() - 60e3)
+    .sort((a, b) => a.time - b.time);
 }
 
 module.exports = { METHODS, PRAYERS, AZAN_PRAYERS, NAMES_AR, NAMES_EN, computeTimes, hijriDate, getDaySchedule, upcomingAzans };

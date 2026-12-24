@@ -1,0 +1,75 @@
+// Tests that your settings survive a damaged file, and that a new install asks for your city
+// instead of quietly using the default one. Runs offline.
+//
+// Usage: node scripts/test-settings.js
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { Settings } = require('../src/main/settings');
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hilal-settings-test-'));
+const app = { getPath: () => dir };
+const file = path.join(dir, 'settings.json');
+const london = { cityId: 'gb-london', name: 'London', ar: 'لندن', lat: 51.5074, lon: -0.1278 };
+let failed = 0;
+
+function test(label, fn) {
+  for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
+  let ok = false;
+  let detail = '';
+  try {
+    ok = fn() === true;
+  } catch (err) {
+    detail = err.message;
+  }
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  (${detail})` : ''}`);
+  if (!ok) failed++;
+}
+const saved = (patch) => { const s = new Settings(app); s.update(patch); s.saveNow(); };
+
+test('a new install has no confirmed city', () => new Settings(app).get().location.confirmed === false);
+test('still not after closing Hilal without choosing', () => {
+  new Settings(app).saveNow();
+  return new Settings(app).get().location.confirmed === false;
+});
+test('choosing a city confirms it, for good', () => {
+  saved({ location: london });
+  const l = new Settings(app).get().location;
+  return l.confirmed === true && l.name === 'London';
+});
+test('changing something else does not', () => {
+  saved({ azan: { volume: 0.5 } });
+  return new Settings(app).get().location.confirmed === false;
+});
+test('settings from an older version keep their city, unasked', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london, prayer: { method: 'MWL' } }));
+  const s = new Settings(app).get();
+  return s.location.confirmed === true && s.location.name === 'London' && s.prayer.method === 'MWL';
+});
+for (const [what, damage] of [
+  ['cut off', (t) => t.slice(0, t.length / 2)],
+  ['filled with zeros by a power cut', (t) => '\0'.repeat(t.length)],
+  ['empty', () => ''],
+]) {
+  test(`a file that is ${what} is read from the backup`, () => {
+    saved({ location: london, azan: { volume: 0.35 } });
+    fs.writeFileSync(file, damage(fs.readFileSync(file, 'utf8')));
+    const s = new Settings(app);
+    return s.get().location.name === 'London' && s.get().azan.volume === 0.35 && /backup/.test(s.problem);
+  });
+}
+test('with no backup either, it asks for the city again', () => {
+  fs.writeFileSync(file, '{"location":{"cityId":"gb-lon');
+  const s = new Settings(app);
+  return s.get().location.confirmed === false && /no backup/.test(s.problem);
+});
+test('a damaged section falls back to its defaults', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london, azan: null, general: 'x' }));
+  const s = new Settings(app).get();
+  return s.azan.volume === 0.8 && s.general.timeFormat === '12h' && s.location.name === 'London';
+});
+
+fs.rmSync(dir, { recursive: true, force: true });
+console.log(failed ? `\n${failed} settings test(s) failed` : '\nAll settings tests passed');
+process.exit(failed ? 1 : 0);

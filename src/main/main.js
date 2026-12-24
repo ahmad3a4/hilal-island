@@ -1081,6 +1081,8 @@ async function start() {
   activity(`Hilal ${app.getVersion()} started${DEMO ? ' (demo)' : ''}`);
   migrateFromOldName();
   settings = new Settings(app);
+  if (settings.problem) logError('settings', settings.problem);
+  if (DEMO) settings.update({ location: settings.get().location }); // screenshots use the default city, without being asked
   playtime = new PlayTime(app.getPath('userData'));
   playtime.on('change', (e) => {
     if (e.started) activity(`play time: ${e.started} started`);
