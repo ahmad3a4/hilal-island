@@ -30,13 +30,18 @@
     "dist": "node scripts/build-helper.js && electron-builder --win --x64",
     "build:helper": "node scripts/build-helper.js",
     "fetch:ayat": "node scripts/fetch-ayat.js",
+    "test": "node scripts/test-schedule.js && node scripts/test-settings.js && node scripts/test-updater.js && node scripts/test-downloads.js && npm run test:helper",
     "test:prayer": "node scripts/test-prayer.js",
+    "test:schedule": "node scripts/test-schedule.js",
+    "test:settings": "node scripts/test-settings.js",
+    "test:updater": "node scripts/test-updater.js",
     "test:downloads": "node scripts/test-downloads.js",
+    "test:helper": "node scripts/build-helper.js --test",
     "dist:store": "node scripts/build-store.js"
   },
   "devDependencies": {
-    "electron": "44.10.1",
-    "electron-builder": "26.17.0"
+    "electron": "44.13.3",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "io.github.ahmad3a4.hilal",

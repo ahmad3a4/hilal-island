@@ -1,74 +1,102 @@
-// Compiles native/HilalHelper.cs with the C# compiler that ships with Windows
-// (.NET Framework 4.x). No SDK or Visual Studio needed.
+// Builds the native helper, native/ (Rust), into native/bin/HilalHelper.exe.
 //
-// Usage: node scripts/build-helper.js        (also called automatically on first launch)
+// Needs Rust (https://rustup.rs). It is built with Rust's GNU toolchain, which needs no Visual
+// Studio and is downloaded the first time.
+//
+// Usage: node scripts/build-helper.js          (also runs when the source is newer than the helper)
+//        node scripts/build-helper.js --test   (runs the helper's own tests)
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const root = path.resolve(__dirname, '..');
-const source = path.join(root, 'native', 'HilalHelper.cs');
-const outDir = path.join(root, 'native', 'bin');
-const output = path.join(outDir, 'HilalHelper.exe');
+const native = path.resolve(__dirname, '..', 'native');
+const output = path.join(native, 'bin', 'HilalHelper.exe');
+const TOOLCHAIN = 'stable-x86_64-pc-windows-gnu';
 
-function findCsc() {
-  const win = process.env.WINDIR || 'C:\\Windows';
-  const candidates = [
-    path.join(win, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
-    path.join(win, 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe'),
-  ];
-  return candidates.find((p) => fs.existsSync(p));
+// Rust keeps hundreds of MB of build files. Not in the project, which may be in OneDrive.
+const target = process.env.CARGO_TARGET_DIR || path.join(os.tmpdir(), 'hilal-helper-build');
+const env = { ...process.env, CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: TOOLCHAIN };
+
+/** Rust's tools: where its installer puts them, or anywhere on the PATH. */
+function tool(name) {
+  const file = path.join(process.env.CARGO_HOME || path.join(os.homedir(), '.cargo'), 'bin', `${name}.exe`);
+  return fs.existsSync(file) ? file : name;
 }
 
-function findGacAssembly(name) {
-  const win = process.env.WINDIR || 'C:\\Windows';
-  const dir = path.join(win, 'Microsoft.NET', 'assembly', 'GAC_MSIL', name);
-  if (!fs.existsSync(dir)) return null;
-  for (const version of fs.readdirSync(dir)) {
-    const dll = path.join(dir, version, `${name}.dll`);
-    if (fs.existsSync(dll)) return dll;
-  }
-  return null;
-}
-
-function build({ quiet = false } = {}) {
-  const csc = findCsc();
-  if (!csc) throw new Error('csc.exe (.NET Framework 4.x) was not found on this PC.');
-  const win = process.env.WINDIR || 'C:\\Windows';
-  const winmd = (n) => path.join(win, 'System32', 'WinMetadata', `Windows.${n}.winmd`);
-  const systemRuntime = findGacAssembly('System.Runtime');
-  const winrtInterop = findGacAssembly('System.Runtime.InteropServices.WindowsRuntime');
-  if (!systemRuntime || !winrtInterop) throw new Error('.NET Framework facades not found in the GAC.');
-
-  fs.mkdirSync(outDir, { recursive: true });
-  const args = [
-    '-nologo', '-optimize+', '-target:exe', '-platform:anycpu',
-    `-out:${output}`,
-    `-r:${winmd('Foundation')}`,
-    `-r:${winmd('Media')}`,
-    `-r:${winmd('Storage')}`,
-    `-r:${winmd('Devices')}`,
-    `-r:${systemRuntime}`,
-    `-r:${winrtInterop}`,
-    '-r:System.Management.dll',
-    source,
-  ];
+/** LLVM's llvm-ar.exe in the GNU toolchain, or null if that (or its LLVM tools) isn't there. */
+function findLlvmAr() {
   try {
-    const out = execFileSync(csc, args, { encoding: 'utf8', windowsHide: true });
-    if (!quiet) console.log(out.trim() || 'ok');
-  } catch (err) {
-    const details = `${err.stdout || ''}${err.stderr || ''}`.trim();
-    throw new Error(`Helper build failed:\n${details || err.message}`);
+    const root = execFileSync(tool('rustc'), ['--print', 'sysroot'], { env, encoding: 'utf8', windowsHide: true }).trim();
+    const file = path.join(root, 'lib', 'rustlib', 'x86_64-pc-windows-gnu', 'bin', 'llvm-ar.exe');
+    return fs.existsSync(file) ? file : null;
+  } catch {
+    return null;
   }
-  if (!quiet) console.log(`Built ${path.relative(root, output)}`);
+}
+
+/**
+ * The GNU toolchain has everything to build without Visual Studio, except a "dlltool" that works
+ * on its own. LLVM's does, and it's the same program as its llvm-ar under another name.
+ */
+function flags() {
+  let llvmAr = findLlvmAr();
+  if (!llvmAr) {
+    try {
+      const args = ['toolchain', 'install', TOOLCHAIN, '--profile', 'minimal', '--component', 'llvm-tools', '--no-self-update'];
+      execFileSync(tool('rustup'), args, { env, stdio: 'inherit', windowsHide: true });
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+    }
+    llvmAr = findLlvmAr();
+  }
+  if (!llvmAr) return []; // Rust without rustup: use it as it is, with its own linker
+  const dlltool = path.join(target, 'llvm-dlltool.exe');
+  fs.mkdirSync(target, { recursive: true });
+  fs.copyFileSync(llvmAr, dlltool);
+  return [`-Cdlltool=${dlltool}`, '-Clinker=rust-lld', '-Clinker-flavor=ld.lld'];
+}
+
+function cargo(...args) {
+  try {
+    const extra = flags();
+    const rustflags = extra.length ? { CARGO_ENCODED_RUSTFLAGS: extra.join('\x1f') } : {};
+    execFileSync(tool('cargo'), [...args, '--locked'], { cwd: native, env: { ...env, ...rustflags }, stdio: 'inherit', windowsHide: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') throw new Error('Rust was not found. Install it from https://rustup.rs and run "npm run setup" again.');
+    throw new Error(`The native helper could not be built: ${err.message}`);
+  }
+}
+
+/** Is the helper missing, or older than its source? */
+function outdated() {
+  if (!fs.existsSync(output)) return true;
+  const src = path.join(native, 'src');
+  const sources = [path.join(native, 'Cargo.toml'), path.join(native, 'Cargo.lock'), ...fs.readdirSync(src).map((f) => path.join(src, f))];
+  const built = fs.statSync(output).mtimeMs;
+  return sources.some((f) => fs.statSync(f).mtimeMs > built);
+}
+
+function build() {
+  cargo('build', '--release');
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  try {
+    fs.copyFileSync(path.join(target, 'release', 'HilalHelper.exe'), output);
+  } catch (err) {
+    if (err.code === 'EBUSY' || err.code === 'EPERM') throw new Error('The native helper is in use. Quit Hilal and try again.');
+    throw err;
+  }
+  const now = new Date();
+  fs.utimesSync(output, now, now); // a copy keeps the old time
   return output;
 }
 
-module.exports = { build, output, source };
+module.exports = { build, outdated, output };
 
 if (require.main === module) {
   try {
-    build();
+    if (process.argv.includes('--test')) cargo('test');
+    else console.log(`Built ${path.relative(process.cwd(), build())}`);
   } catch (err) {
     console.error(err.message);
     process.exit(1);

@@ -1,6 +1,6 @@
 'use strict';
 // Updates from GitHub releases: is there a newer version, download its installer (checked against
-// the SHA-256 in the release notes), and start it. The installer closes Hilal and replaces it.
+// the SHA-256 in the release notes, or else the one GitHub made itself), and start it. The installer closes Hilal and replaces it.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -52,7 +52,8 @@ async function check(current) {
   const rel = await getJson(`https://api.github.com/repos/${REPO}/releases/latest`);
   const version = String(rel.tag_name || '').replace(/^v/, '');
   const asset = (rel.assets || []).find((a) => /^Hilal-Setup-.*\.exe$/i.test(a.name));
-  const sha = (/SHA-256:\s*`?([A-F0-9]{64})`?/i.exec(rel.body || '') || [])[1];
+  const sha = (/SHA-256:\s*`?([A-F0-9]{64})`?/i.exec(rel.body || '') || [])[1]
+    || (/^sha256:([a-f0-9]{64})$/i.exec((asset && asset.digest) || '') || [])[1];
   return {
     current,
     latest: version,
@@ -65,6 +66,7 @@ async function check(current) {
 
 // Downloads the installer to the temp folder; onProgress(0..1).
 async function download(info, onProgress) {
+  if (!info.sha256) throw new Error("This release has no SHA-256 to check the download against. Get it from the release page instead");
   const file = path.join(os.tmpdir(), info.asset.name);
   const res = await get(info.asset.url);
   const total = Number(res.headers['content-length']) || info.asset.size || 0;
@@ -89,7 +91,7 @@ async function download(info, onProgress) {
   });
   onProgress(1);
   const digest = hash.digest('hex').toUpperCase();
-  if (info.sha256 && digest !== info.sha256) {
+  if (digest !== info.sha256) {
     try { fs.unlinkSync(file); } catch { /* ignore */ }
     throw new Error("The download doesn't match the release (SHA-256), so it wasn't opened");
   }

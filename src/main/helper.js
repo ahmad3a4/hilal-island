@@ -2,17 +2,17 @@
 // Runs HilalHelper.exe (the native bridge) and talks to it over stdin/stdout.
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const { EventEmitter } = require('events');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const SOURCE = path.join(ROOT, 'native', 'HilalHelper.cs');
+const BUILD = path.join(ROOT, 'scripts', 'build-helper.js');
 
 class Helper extends EventEmitter {
   /**
    * @param {{exe: string, buildIfMissing: boolean}} opts
    *   exe: path to HilalHelper.exe (native/bin in development, resources/native when installed)
-   *   buildIfMissing: compile it from source when missing or outdated (development only)
+   *   buildIfMissing: build it from source when missing or outdated (development only)
    */
   constructor({ exe, buildIfMissing }) {
     super();
@@ -27,21 +27,20 @@ class Helper extends EventEmitter {
 
   async ensureBuilt() {
     if (!this.buildIfMissing) return fs.existsSync(this.exe);
-    const stale = !fs.existsSync(this.exe)
-      || (fs.existsSync(SOURCE) && fs.statSync(this.exe).mtimeMs < fs.statSync(SOURCE).mtimeMs);
-    if (!stale) return true;
-    try {
-      require(path.join(ROOT, 'scripts', 'build-helper.js')).build({ quiet: true });
-      return true;
-    } catch (err) {
-      this.emit('log', `native helper could not be built: ${err.message}`);
-      return fs.existsSync(this.exe);
-    }
+    if (!require(BUILD).outdated()) return true;
+    // This can take a minute, so it runs on its own and the island stays alive.
+    this.emit('log', 'building the native helper...');
+    const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+    const problem = await new Promise((resolve) => {
+      execFile(process.execPath, [BUILD], { env, windowsHide: true }, (err, stdout, stderr) => resolve(err ? stderr.trim() || err.message : ''));
+    });
+    if (problem) this.emit('log', problem);
+    return fs.existsSync(this.exe);
   }
 
   async start() {
-    if (!(await this.ensureBuilt())) return;
     this.stopping = false;
+    if (!(await this.ensureBuilt()) || this.stopping) return;
     this.proc = spawn(this.exe, [], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     this.proc.stdout.setEncoding('utf8');
     this.proc.stdout.on('data', (chunk) => this.onData(chunk));

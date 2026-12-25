@@ -480,6 +480,16 @@ function sendMic(source = '') {
   send('mic', { ...(state.mic || { ok: false, muted: false, device: '' }), source, shortcutOk: micShortcutOk });
 }
 
+/** Everything the helper has told us, for a page that has just opened. */
+function sendLiveState() {
+  for (const [key, data] of thumbs) send('thumb', { key, data });
+  send('media', state.media);
+  send('devices', state.devices);
+  sendMic();
+  if (state.sound.master) send('sound:volume', state.sound.master);
+  if (state.sound.brightness) send('brightness', state.sound.brightness);
+}
+
 function toggleMic(source) {
   if (helper) helper.send('mictoggle', source);
 }
@@ -863,50 +873,55 @@ async function readClipboardText() {
   }
 }
 
-let lastClip = null;
-let clipBusy = false;
-function watchClipboard() {
-  readClipboardText().then((t) => { lastClip = t; });
-  setInterval(async () => {
-    if (clipBusy || lastClip === null || !settings.get().downloads.clipboard) return;
-    clipBusy = true;
-    try {
-      const text = await readClipboardText();
-      if (!text || text === lastClip) return;
-      lastClip = text;
-      const t = text.trim();
-      if (t.length > 2048 || /\s/.test(t)) return;
-      let u;
-      try { u = new URL(t); } catch { return; }
-      if (!/^https?:$/.test(u.protocol)) return;
-      let file = '';
-      try { file = decodeURIComponent(u.pathname.split('/').pop() || ''); } catch { file = u.pathname.split('/').pop() || ''; }
-      const ext = path.extname(file).slice(1).toLowerCase();
-      if (!DOWNLOADABLE.has(ext)) return;
-      if (downloads.list().some((i) => i.url === u.href && i.status !== 'canceled')) return;
-      send('clipboard:link', { url: u.href, name: file, host: u.hostname });
-    } finally {
-      clipBusy = false;
-    }
-  }, 1200);
+// The helper says when something was copied, so the clipboard is read once per copy.
+let lastClip = '';
+let clipboardWatching = null;
+function syncClipboardWatch(force = false) {
+  if (!helper) return;
+  const want = settings.get().downloads.clipboard;
+  if (want === clipboardWatching && !force) return;
+  clipboardWatching = want;
+  helper.send('clipwatch', want ? '1' : '0');
+}
+
+async function onCopied() {
+  if (!settings.get().downloads.clipboard) return;
+  const text = await readClipboardText();
+  if (!text || text === lastClip) return;
+  lastClip = text;
+  const t = text.trim();
+  if (t.length > 2048 || /\s/.test(t)) return;
+  let u;
+  try { u = new URL(t); } catch { return; }
+  if (!/^https?:$/.test(u.protocol)) return;
+  let file = '';
+  try { file = decodeURIComponent(u.pathname.split('/').pop() || ''); } catch { file = u.pathname.split('/').pop() || ''; }
+  const ext = path.extname(file).slice(1).toLowerCase();
+  if (!DOWNLOADABLE.has(ext)) return;
+  if (downloads.list().some((i) => i.url === u.href && i.status !== 'canceled')) return;
+  send('clipboard:link', { url: u.href, name: file, host: u.hostname });
 }
 
 // ------------------------------------------------------------------- IPC
 
 function registerIpc() {
-  ipcMain.handle('init', () => ({
-    settings: settings.get(),
-    meta: meta(),
-    prayer: prayer.schedule,
-    media: state.media,
-    thumbs: Object.fromEntries(thumbs),
-    downloads: downloads.list(),
-    fullscreen: state.fullscreen,
-    sound: state.sound,
-    fps: { ...fpsState, requested: settings.get().system.fpsRequested, inGames: settings.get().system.fpsInGames },
-    devices: state.devices,
-    mic: { ...(state.mic || { ok: false, muted: false, device: '' }), shortcutOk: micShortcutOk },
-  }));
+  ipcMain.handle('init', () => {
+    // News that comes while this answer is on its way gets lost, or replaced by the older answer.
+    setTimeout(sendLiveState, 1000);
+    return {
+      settings: settings.get(),
+      meta: meta(),
+      prayer: prayer.schedule,
+      media: state.media,
+      thumbs: Object.fromEntries(thumbs),
+      downloads: downloads.list(),
+      fullscreen: state.fullscreen,
+      sound: state.sound,
+      fps: { ...fpsState, requested: settings.get().system.fpsRequested, inGames: settings.get().system.fpsInGames },
+      devices: state.devices,
+      mic: { ...(state.mic || { ok: false, muted: false, device: '' }), shortcutOk: micShortcutOk },
+    };
+  });
 
   ipcMain.on('activity', (_e, m) => activity(`page: ${String(m).slice(0, 200)}`));
 
@@ -1081,6 +1096,8 @@ async function start() {
   activity(`Hilal ${app.getVersion()} started${DEMO ? ' (demo)' : ''}`);
   migrateFromOldName();
   settings = new Settings(app);
+  if (settings.problem) logError('settings', settings.problem);
+  if (DEMO) settings.update({ location: settings.get().location }); // screenshots use the default city, without being asked
   playtime = new PlayTime(app.getPath('userData'));
   playtime.on('change', (e) => {
     if (e.started) activity(`play time: ${e.started} started`);
@@ -1122,7 +1139,6 @@ async function start() {
   trace('window + tray created');
   syncMicShortcut();
   scheduleUpdateChecks();
-  watchClipboard();
   downloads.watchBrowser(settings.get().downloads.watchBrowser, app.getPath('downloads'));
   if (!DEMO) {
     reminders.start();
@@ -1161,6 +1177,7 @@ async function start() {
     if (sysTimer) helper.send('sysmon', '1');
     helper.send('micget');
     syncKeyboardWatch(true);
+    syncClipboardWatch(true);
     fpsOn = false;
     helper.send('fpsprobe'); // can we count frames? (answers with an 'fps' message)
   });
@@ -1178,6 +1195,7 @@ async function start() {
   });
   helper.on('peaks', (msg) => { if (!demoSound) send('sound:peaks', msg); });
   helper.on('devices', (msg) => onDevices(msg.list || []));
+  helper.on('clipboard', onCopied);
   helper.on('kbd', (msg) => {
     const k = settings.get().keyboard;
     if ((msg.what === 'lang' && k.language) || (msg.what === 'caps' && k.capsLock)) send('kbd', msg);
@@ -1237,6 +1255,7 @@ async function start() {
     if (patch.downloads) {
       downloads.watchBrowser(s.downloads.watchBrowser, app.getPath('downloads'));
       downloads.schedule();
+      syncClipboardWatch();
     }
     if (patch.general && 'launchAtStartup' in patch.general && !process.env.DI_USER_DATA) applyLoginItem(s.general.launchAtStartup);
     if (patch.general && 'hideInFullscreen' in patch.general) {

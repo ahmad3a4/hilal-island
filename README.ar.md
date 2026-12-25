@@ -113,7 +113,7 @@
 
 ## أول الخطوات
 
-1. انقر على الجزيرة، ثم أيقونة **الترس**، ثم **City** (المدينة). اختر مدينتك أو اضغط **Detect** (تحديد الموقع). تُضبط طريقة الحساب تلقائيًا حسب مدينتك، ويمكنك تغييرها.
+1. في أول تشغيل يسألك هلال عن مدينتك: اخترها من القائمة أو اضغط **Detect** (تحديد الموقع). لا يُرفع الأذان قبل ذلك. تُضبط طريقة الحساب تلقائيًا حسب مدينتك، ويمكنك تغييرهما لاحقًا من الإعدادات (أيقونة **الترس**).
 2. اضغط **Test azan** (تجربة الأذان) لتسمعه، واختر الصوت الذي يعجبك.
 3. انقر بزر الفأرة الأيمن على أيقونة هلال بجانب الساعة، وفعّل **Start with Windows** (التشغيل مع ويندوز).
 
@@ -133,7 +133,7 @@
 
 ## البناء من المصدر
 
-تحتاج ويندوز و[Node.js](https://nodejs.org) الإصدار 20 أو أحدث، ولا تحتاج Visual Studio ولا ‎.NET SDK.
+تحتاج ويندوز و[Node.js](https://nodejs.org) الإصدار 20 أو أحدث و[Rust](https://rustup.rs)، ولا تحتاج Visual Studio: إذا عرضه عليك مثبّت Rust فاختر "Don't install the prerequisites".
 
 ```bash
 git clone https://github.com/ahmad3a4/hilal-island.git
@@ -143,7 +143,7 @@ npm start        # run Hilal
 npm run dist     # build the installer into dist/
 ```
 
-أوامر أخرى: ‏`npm run test:prayer` يقارن المواقيت بخدمة Aladhan، و`npm run test:downloads` يختبر محمّل الملفات على خادم محلي يحاكي المواقع الصعبة، و`npm run fetch:ayat` يعيد تنزيل الآيات من تنزيل، و`scripts/screenshots.ps1` يعيد التقاط الصور في هذا الملف.
+أوامر أخرى: ‏`npm test` يشغّل الاختبارات التي لا تحتاج إلى الإنترنت (الأذان والإعدادات والتحديثات والتنزيلات والمساعد الأصلي)، و`npm run test:prayer` يقارن المواقيت بخدمة Aladhan، و`npm run test:downloads` يختبر محمّل الملفات على خادم محلي يحاكي المواقع الصعبة، و`npm run fetch:ayat` يعيد تنزيل الآيات من تنزيل، و`scripts/screenshots.ps1` يعيد التقاط الصور في هذا الملف.
 
 ## كيف يعمل
 
@@ -155,11 +155,11 @@ src/main/        Electron main process
   downloads.js     multi-connection downloader + browser download watcher
   settings.js      settings, saved in %APPDATA%\Hilal
 src/renderer/    the island itself (HTML, CSS, JavaScript)
-native/          HilalHelper.cs: media, per-app volume, brightness, GPU and network, fullscreen
+native/          HilalHelper (Rust): media, per-app volume, brightness, GPU and network, fullscreen
 assets/          fonts, azan recordings, verses, azkar, icon
 ```
 
-المساعد الأصلي (HilalHelper) برنامجٌ صغير بلغة C# يقرأ جلسات الوسائط في ويندوز ويتحكّم بها، ويضبط صوت كل تطبيقٍ وسطوع الشاشة، ويقرأ حالة كرت الشاشة والشبكة، ويكتشف التطبيقات المفتوحة بملء الشاشة. يُبنى بمترجم C# المضمَّن في كل نسخةٍ من ويندوز، فلا يحتاج البناء إلى شيءٍ سوى Node.js.
+المساعد الأصلي (HilalHelper) برنامجٌ صغير بلغة Rust يقرأ جلسات الوسائط في ويندوز ويتحكّم بها، ويضبط صوت كل تطبيقٍ وسطوع الشاشة، ويقرأ حالة كرت الشاشة والشبكة، ويكتشف التطبيقات المفتوحة بملء الشاشة. يبنيه الأمر `npm run build:helper`، وفي المرة الأولى ينزّل Rust الأدوات التي يحتاجها تلقائيًا.
 
 ## حلّ المشكلات
 
@@ -174,6 +174,7 @@ assets/          fonts, azan recordings, verses, azkar, icon
 
 - **نص القرآن الكريم:** [مشروع تنزيل](https://tanzil.net) بالرسم العثماني، منقولٌ حرفيًا وفق شروطه (نص الإشعار داخل `assets/data/ayat.json`).
 - **الأذكار والأدعية:** من دواوين السنة الصحيحة، ومصدر كلٍّ منها مكتوبٌ تحتها.
+- **واجهات ويندوز بلغة Rust:** ‏[windows-rs](https://github.com/microsoft/windows-rs) من مايكروسوفت، برخصة MIT أو Apache 2.0.
 - **الخطوط:** [Amiri Quran](https://github.com/aliftype/amiri) و[IBM Plex Sans Arabic](https://github.com/IBM/plex) برخصة SIL Open Font License.
 - **تسجيلات الأذان:** من ويكيميديا كومنز برخصتي CC0 وCC BY-SA 4.0، والتفاصيل في [`assets/audio/CREDITS.md`](assets/audio/CREDITS.md).
 - **حساب المواقيت:** المعادلات الفلكية المعتمدة، كما في PrayTimes.org ومكتبات Adhan.

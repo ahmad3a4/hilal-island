@@ -118,12 +118,14 @@ function patchFor(p, value) {
 
 // ================================================================ data helpers
 
+// A new install has no city yet: until you choose one there are no prayer times to show.
+const cityChosen = () => !S.settings || S.settings.location.confirmed !== false;
+
 function nextPrayer() {
   const p = S.prayer;
-  if (!p) return null;
+  if (!p || !cityChosen()) return null;
   const now = Date.now();
-  const n = p.list.find((x) => x.time > now);
-  return n || { key: 'fajr', name: 'الفجر', nameEn: 'Fajr', time: p.tomorrowFajr, azan: true, tomorrow: true };
+  return p.upcoming.find((x) => x.time > now) || p.next;
 }
 
 function prayerCountdownActive() {
@@ -256,6 +258,10 @@ function contextualTab() {
 
 function expand(tab) {
   if (ui.mode === 'azan') return;
+  if (!tab && !cityChosen() && !activeDownloads().length && !isPlaying()) {
+    askCity();
+    return;
+  }
   if (ui.mode === 'reminder' || ui.mode === 'toast') ui.current = null;
   ui.tab = tab || contextualTab();
   if (ui.tab !== 'settings') ui.lastTab = ui.tab;
@@ -263,6 +269,12 @@ function expand(tab) {
   setMode('expanded');
   // Opened from the tray (mouse elsewhere)? Close again if it's never hovered.
   if (!ui.hover) scheduleCollapse(6000);
+}
+
+// Opens the list of cities right away (first start).
+function askCity() {
+  ui.sheet = { id: 'city', query: '' };
+  expand('settings');
 }
 
 function collapse(reason = '') {
@@ -363,7 +375,8 @@ function renderCompact() {
     const np = nextPrayer();
     html = np
       ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
-      : '<div class="compact idle"><span class="c-idle-dot"></span></div>';
+      : cityChosen() ? '<div class="compact idle"><span class="c-idle-dot"></span></div>'
+        : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">Choose your city</span></div>`;
   }
   // CPU / GPU readout after the usual content, if turned on (system.js fills in the numbers)
   const readout = typeof sysReadoutHtml === 'function' ? sysReadoutHtml() : '';
@@ -712,12 +725,16 @@ function renderPrayer() {
     v.innerHTML = `<div class="empty">${ic('moon')}<b>Calculating prayer times...</b></div>`;
     return;
   }
+  if (!cityChosen()) {
+    v.innerHTML = `<div class="empty">${ic('pin')}<b>Where are you?</b><span>Prayer times and the azan start once you choose your city.</span><button class="btn gold" data-act="choose-city">Choose your city</button></div>`;
+    return;
+  }
   const now = Date.now();
   const np = nextPrayer();
   const az = S.settings.azan;
   ui.prayerKey = `${np.key}-${np.time}-${p.computedAt}`;
   const rows = p.list.map((x) => {
-    const cls = ['p-row', x.key === 'sunrise' ? 'sun' : '', !np.tomorrow && x.key === np.key ? 'next' : '', x.time <= now ? 'past' : ''].filter(Boolean).join(' ');
+    const cls = ['p-row', x.key === 'sunrise' ? 'sun' : '', x.key === np.key && x.time === np.time ? 'next' : '', x.time <= now ? 'past' : ''].filter(Boolean).join(' ');
     const off = x.azan && (!az.enabled || !az.prayers[x.key]) ? ic('bellOff') : '';
     return `<div class="${cls}"><span class="t">${fmtTime(x.time)}</span><span class="n" dir="rtl">${esc(x.name)}${off}</span></div>`;
   }).join('');
@@ -1018,8 +1035,11 @@ function syncSettings() {
 function sheetHtml() {
   const sh = ui.sheet;
   if (sh.id === 'city') {
-    return `<div class="sheet"><div class="sheet-head"><b>City</b><label class="search">${ic('search')}<input type="text" id="sheet-q" placeholder="Search cities (English or Arabic)" spellcheck="false" /></label>
-      <button class="icon-btn" data-act="sheet-close" title="Close">${ic('x')}</button></div><div class="sheet-list" id="sheet-list">${cityOptions(sh.query)}</div></div>`;
+    const first = !cityChosen();
+    const note = sh.error || (first ? 'Prayer times and the azan start once you choose.' : '');
+    return `<div class="sheet"><div class="sheet-head"><b>${first ? 'Choose your city' : 'City'}</b><label class="search">${ic('search')}<input type="text" id="sheet-q" placeholder="Search cities (English or Arabic)" spellcheck="false" /></label>
+      ${first ? `<button class="btn small" data-act="detect-location">${ic('locate')}Detect</button>` : ''}
+      <button class="icon-btn" data-act="sheet-close" title="Close">${ic('x')}</button></div>${note ? `<div class="sheet-note${sh.error ? ' bad' : ''}">${esc(note)}</div>` : ''}<div class="sheet-list" id="sheet-list">${cityOptions(sh.query)}</div></div>`;
   }
   const opts = S.meta.methods.map((m) => `<button class="opt${m.id === S.settings.prayer.method ? ' on' : ''}" data-act="pick-method" data-id="${m.id}"><span>${esc(m.name)}</span><span class="ar">${esc(m.ar)}</span></button>`).join('');
   return `<div class="sheet"><div class="sheet-head"><b>Calculation method</b><span style="flex:1"></span><button class="icon-btn" data-act="sheet-close" title="Close">${ic('x')}</button></div><div class="sheet-list">${opts}</div></div>`;
@@ -1512,9 +1532,10 @@ document.addEventListener('click', async (e) => {
       break;
     case 'pick-city': {
       const c = S.meta.cities.find((x) => x.id === t.dataset.id);
+      const first = !cityChosen();
       ui.sheet = null;
       if (c) await api.settings.update({ location: { cityId: c.id, name: c.name, ar: c.ar, lat: c.lat, lon: c.lon }, prayer: { method: c.method } });
-      renderSettings(true);
+      cityPicked(first);
       break;
     }
     case 'pick-method':
@@ -1523,15 +1544,19 @@ document.addEventListener('click', async (e) => {
       renderSettings(true);
       break;
     case 'detect-location': {
+      const first = !cityChosen();
       t.disabled = true;
       t.innerHTML = `${ic('locate')}Detecting...`;
       const r = await api.settings.detectLocation();
       t.disabled = false;
       t.innerHTML = `${ic('locate')}Detect`;
-      if (!r.ok) present('toast', { icon: 'pin', title: "Couldn't find your location", text: r.error, duration: 8 });
-      renderSettings(true);
+      if (r.ok) ui.sheet = null;
+      else if (ui.sheet) ui.sheet.error = `Couldn't find your location. ${r.error}`;
+      else present('toast', { icon: 'pin', title: "Couldn't find your location", text: r.error, duration: 8 });
+      cityPicked(first && r.ok);
       break;
     }
+    case 'choose-city': askCity(); break;
     case 'toggle-adjust':
       ui.showAdjust = !ui.showAdjust;
       renderSettings(true);
@@ -1551,6 +1576,20 @@ document.addEventListener('click', async (e) => {
     default: break;
   }
 });
+
+// After choosing a city: the first time, show its prayer times; later, stay in Settings.
+function cityPicked(first) {
+  if (first && ui.mode === 'expanded') expand('prayer');
+  else renderSettings(true);
+}
+
+// A latitude or longitude as typed, or null if it isn't one (an empty box is not 0).
+function parseCoord(text, limit) {
+  const s = String(text).trim().replace(/[٠-٩]/g, (d) => AR_DIGITS.indexOf(d)).replace(/[,٫]/, '.');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const n = Number(s);
+  return Math.abs(n) <= limit ? n : null;
+}
 
 document.addEventListener('input', (e) => {
   const t = e.target;
@@ -1572,11 +1611,13 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.classList.contains('range')) api.settings.update(patchFor(t.dataset.path, Number(t.value)));
   if (t.dataset.coord) {
-    const lat = Number($('[data-coord="lat"]').value);
-    const lon = Number($('[data-coord="lon"]').value);
-    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-      api.settings.update({ location: { cityId: 'custom', name: 'Custom location', ar: 'موقع مخصص', lat, lon } });
+    const lat = parseCoord($('[data-coord="lat"]').value, 90);
+    const lon = parseCoord($('[data-coord="lon"]').value, 180);
+    if (lat === null || lon === null) {
+      t.value = S.settings.location[t.dataset.coord]; // not a coordinate: put back the one in use
+      return;
     }
+    api.settings.update({ location: { cityId: 'custom', name: 'Custom location', ar: 'موقع مخصص', lat, lon } });
   }
 });
 
@@ -1685,6 +1726,7 @@ function tick() {
 
   renderCompact();
   setGeometry();
+  if (!cityChosen()) askCity();
   setInterval(tick, 1000);
   document.fonts.ready.then(() => { ui.compactHtml = ''; renderCompact(); setGeometry(); });
 })();
