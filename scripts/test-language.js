@@ -63,7 +63,7 @@ report('no English text is written straight into the pages', plain);
 const blanks = (text) => (text.match(/\{\w+\}|<\/?b>/g) || []).sort().join();
 const all = [...Object.entries(I18N.AR), ...Object.entries(I18N.ERRORS)];
 report('the blanks match', all.filter(([en, ar]) => blanks(en) !== blanks(ar)).map(([en]) => en));
-const NAMES = /\{\w+\}|<\/?b>|Caps Lock|Ctrl|Alt|Shift|F4|Esc|GitHub|SHA-256|https?|Game Bar/g;
+const NAMES = /\{\w+\}|<\/?b>|Caps Lock|Ctrl|Alt|Shift|F4|Esc|GitHub|SHA-256|https?|Game Bar|YouTube|lrclib\.net/g;
 report('they are really in Arabic', all.filter(([, ar]) => /[a-z]/i.test(ar.replace(NAMES, ''))).map(([, ar]) => ar));
 
 // ---- how they are used

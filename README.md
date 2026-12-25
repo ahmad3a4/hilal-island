@@ -62,6 +62,8 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 
 Works with any app that uses the Windows media controls, such as Spotify, YouTube and other sites in Chrome, Edge or Firefox, and Windows Media Player. You get the album art, the progress bar and play/pause/next/previous controls. The colors follow the album cover.
 
+**Lyrics.** Press the lyrics button in the Music tab and the line being sung shows on the island, while the Music tab shows the whole song and follows it. Click a line to jump there, in players that allow it. Lyrics are off until you turn them on, because Hilal has to send the name of the song to a lyrics site to find them (see [Privacy](#privacy)). For songs on YouTube, also turn on Settings → *Lyrics* → **Browsers and other apps too**. Not every song has lyrics, and some have them without times; then you scroll along yourself.
+
 ### Sound and brightness
 
 <img src="docs/screenshots/sound.png" alt="The Sound tab: volume, monitor brightness and every app's volume with live levels" />
@@ -134,7 +136,9 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 
 ## Privacy
 
-Hilal works offline. It has no account, no ads, no analytics, and it sends nothing anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
+Hilal works offline. It has no account, no ads, no analytics, and it sends nothing about you anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
+
+**If you turn on lyrics,** Hilal sends the names of the song, the artist and the album, and how long the song is, to [lrclib.net](https://lrclib.net), a free and open lyrics collection. Lyrics are off until you turn them on. Only known music apps are included; titles from browsers and other apps are sent only if you turn that on as well.
 
 ## Build from source
 
@@ -149,7 +153,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, the themes, updates, the downloader and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, the themes, updates, the downloader, the lyrics and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 
@@ -185,6 +189,7 @@ The native helper is a single small file with nothing to install next to it. `np
 ## Credits
 
 - **Quran text:** [Tanzil Project](https://tanzil.net), Uthmani text, used verbatim under its terms (the notice is inside `assets/data/ayat.json`).
+- **Lyrics:** [LRCLIB](https://lrclib.net), if you turn them on.
 - **Azkar and du'a:** from the authentic Sunnah collections. The source is shown under each one.
 - **Windows APIs in Rust:** [windows-rs](https://github.com/microsoft/windows-rs) by Microsoft, MIT or Apache 2.0 license.
 - **Fonts:** [Amiri Quran](https://github.com/aliftype/amiri) and [IBM Plex Sans Arabic](https://github.com/IBM/plex), SIL Open Font License.

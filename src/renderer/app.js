@@ -220,6 +220,30 @@ function sessionPos(s) {
   return clamp(p, 0, s.dur > 0 ? s.dur : p);
 }
 
+// The player answers a jump up to a second later. Until then, show the place you chose.
+function seekTo(s, seconds) {
+  const jump = { id: s.id, title: s.title, pos: seconds, upd: Date.now(), before: { pos: s.pos, upd: s.upd } };
+  ui.jump = jump;
+  Object.assign(s, { pos: jump.pos, upd: jump.upd });
+  api.media('seek', s.id, seconds.toFixed(2));
+  refreshMedia();
+  setTimeout(() => {
+    if (ui.jump !== jump) return;
+    ui.jump = null; // it never answered: back to where it was
+    const now = (S.media.sessions || []).find((x) => x.id === jump.id && x.upd === jump.upd);
+    if (!now) return;
+    Object.assign(now, jump.before);
+    refreshMedia();
+  }, 2500);
+}
+// News from before the jump keeps the place you chose.
+function keepJump() {
+  const jump = ui.jump;
+  const s = jump && (S.media.sessions || []).find((x) => x.id === jump.id && x.title === jump.title);
+  if (s && s.upd < jump.upd) Object.assign(s, { pos: jump.pos, upd: jump.upd });
+  else ui.jump = null;
+}
+
 const activeDownloads = () => S.downloads.filter((d) => d.status === 'downloading' || d.status === 'merging');
 const totalSpeed = () => activeDownloads().reduce((a, d) => a + (d.speed || 0), 0);
 function overallProgress() {
@@ -419,7 +443,7 @@ function renderCompact() {
     const art = thumbUrl(s);
     const color = S.colors.get(s.thumb) || 'var(--strong)';
     html = `<div class="compact" style="--accent:${color}"><div class="c-art"${art ? ` style="background-image:url('${art}')"` : ''}>${art ? '' : ic('music')}</div>`
-      + `<span class="c-title"${auto()}>${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>${eqHtml(false)}</div>`;
+      + `${islandLyricHtml(s) || `<span class="c-title"${auto()}>${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>`}${eqHtml(false)}</div>`;
   } else {
     const np = nextPrayer();
     const fast = currentFast();
@@ -441,6 +465,7 @@ function renderCompact() {
     E.compact.innerHTML = html;
     if (typeof updateSysReadout === 'function') updateSysReadout();
     if (typeof fillIslandFps === 'function') fillIslandFps();
+    fillIslandLyric();
     if (ui.mode === 'compact') setGeometry();
   }
   renderBubble(ui.mode === 'compact' ? acts[1] : null);
@@ -524,7 +549,7 @@ function renderView(tab) {
 function musicKey() {
   const s = activeSession();
   if (!s) return 'none';
-  return [s.id, s.title, s.artist, s.status, s.thumb, S.thumbs.has(s.thumb), S.colors.get(s.thumb), s.canPrev, s.canNext, s.dur > 0,
+  return [s.id, s.title, s.artist, s.status, s.thumb, S.thumbs.has(s.thumb), S.colors.get(s.thumb), s.canPrev, s.canNext, s.canSeek, s.dur > 0, lyricsViewKey(),
     (S.media.sessions || []).map((x) => x.id).join('|')].join('~');
 }
 
@@ -555,9 +580,11 @@ function renderMusic() {
         <button class="m-btn" data-act="media" data-cmd="prev" title="${tr('Previous')}"${s.canPrev ? '' : ' disabled'}>${ic('prev')}</button>
         <button class="m-btn big" data-act="media" data-cmd="toggle" title="${s.status === 'playing' ? tr('Pause') : tr('Play')}">${ic(s.status === 'playing' ? 'pause' : 'play')}</button>
         <button class="m-btn" data-act="media" data-cmd="next" title="${tr('Next')}"${s.canNext ? '' : ' disabled'}>${ic('next')}</button>
+        ${lyricsButtonHtml()}
       </div>
     </div>
-  </div>`;
+  </div>${lyricsHtml(s)}`;
+  markLyric(false);
 }
 
 function updateMusicProgress() {
@@ -571,6 +598,7 @@ function updateMusicProgress() {
 }
 
 function refreshMedia() {
+  syncLyrics();
   renderCompact();
   if (ui.mode !== 'expanded') return;
   renderBar();
@@ -982,7 +1010,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [s.lyrics.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -1076,6 +1104,14 @@ function renderSettings(force = false) {
     row(tr('Scroll to change the volume'), tr('Scroll on the island; hold Shift to change the screen brightness'), switchHtml('general.scrollVolume')),
   ].join(''));
 
+  const lyrics = section(tr('Lyrics'), 'lyrics', [
+    row(tr('Show lyrics'), tr('Hilal finds them by sending the name of the song and the artist to lrclib.net, a free lyrics site'), switchHtml('lyrics.enabled')),
+    ...(s.lyrics.enabled ? [
+      row(tr('On the small island'), tr('The line being sung, in place of the title'), switchHtml('lyrics.island')),
+      row(tr('Browsers and other apps too'), tr('For songs on YouTube. It also sends the titles of videos and other things you play there'), switchHtml('lyrics.otherApps')),
+    ] : []),
+  ].join(''));
+
   const fps = S.fps || {};
   const keyboard = section(tr('Keyboard'), 'keyboard', [
     row(tr('Typing language'), tr('A short pop-up when you switch language, like Arabic and English'), switchHtml('keyboard.language')),
@@ -1119,7 +1155,7 @@ function renderSettings(force = false) {
     row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1594,7 +1630,7 @@ document.addEventListener('click', async (e) => {
       if (!sess || !sess.canSeek || !(sess.dur > 0)) break;
       const rect = t.getBoundingClientRect();
       const k = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-      api.media('seek', sess.id, (k * sess.dur).toFixed(1));
+      seekTo(sess, k * sess.dur);
       break;
     }
     case 'dl': {
@@ -1795,6 +1831,7 @@ lightWindows.addEventListener('change', () => { if (S.settings) applyTheme(); })
 
 function tick() {
   updateClock();
+  syncLyrics();
   renderCompact();
   if (ui.mode === 'expanded') {
     renderBar();
@@ -1830,12 +1867,14 @@ function tick() {
     S.settings = s;
     const redraw = applyLanguage();
     applyTheme();
+    syncLyrics();
     renderCompact();
     if (ui.mode === 'expanded') {
       if (redraw) renderExpanded();
       else if (ui.tab === 'settings') renderSettings();
       else if (ui.tab === 'prayer') renderPrayer();
       else if (ui.tab === 'azkar') syncSettings();
+      else if (ui.tab === 'music') refreshMedia();
       setGeometry();
     }
   });
@@ -1850,6 +1889,7 @@ function tick() {
   });
   api.on('media', (m) => {
     S.media = m;
+    keepJump();
     if (ui.pinnedSession && !(m.sessions || []).some((s) => s.id === ui.pinnedSession)) ui.pinnedSession = null;
     refreshMedia();
   });

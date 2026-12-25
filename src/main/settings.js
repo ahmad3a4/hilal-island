@@ -50,6 +50,12 @@ function createDefaults(app) {
       watchBrowser: true,
       clipboard: true,
     },
+    lyrics: {
+      enabled: false, // off until you say so: finding them sends the song's name to lrclib.net
+      otherApps: false, // also for browsers and apps that aren't music apps
+      island: true, // the line being sung on the closed island
+      panel: true, // all of them in the Music tab
+    },
     keyboard: {
       language: true, // a pop-up when you switch typing language
       capsLock: true, // and when Caps Lock goes on or off
@@ -153,6 +159,10 @@ function sanitize(s, d) {
   s.devices.connectPopup = s.devices.connectPopup !== false;
   if (s.mic.shortcut !== 'off' && !isShortcut(s.mic.shortcut)) s.mic.shortcut = 'Control+Alt+K';
   s.mic.sound = s.mic.sound !== false;
+  s.lyrics.enabled = s.lyrics.enabled === true;
+  s.lyrics.otherApps = s.lyrics.otherApps === true;
+  s.lyrics.island = s.lyrics.island !== false;
+  s.lyrics.panel = s.lyrics.panel !== false;
   s.keyboard.language = s.keyboard.language !== false;
   s.keyboard.capsLock = s.keyboard.capsLock !== false;
   s.mic.overlay = s.mic.overlay !== false;

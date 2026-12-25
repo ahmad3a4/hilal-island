@@ -2,6 +2,7 @@
 // Line icons (24x24, stroke = currentColor), in the style of Feather/Lucide.
 (() => {
   const P = {
+    lyrics: '<path d="M16 6H3"/><path d="M12 12H3"/><path d="M12 18H3"/><path d="M21 15V6"/><circle cx="18" cy="15.5" r="3"/>',
     music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     arrowDown: '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>',

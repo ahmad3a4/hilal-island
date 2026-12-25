@@ -60,6 +60,15 @@ test('the island stays black and gold until you choose a theme, and unknown ones
   fs.writeFileSync(file, JSON.stringify({ general: { theme: 'tartan', color: 7, transparency: 100 } }));
   return before === 'black gold 30' && after === 'glass pink 60' && look() === 'black gold 70';
 });
+test('lyrics stay off until you turn them on, also in a damaged file', () => {
+  saved({ general: {} });
+  const look = () => { const l = new Settings(app).get().lyrics; return `${l.enabled} ${l.otherApps} ${l.island} ${l.panel}`; };
+  const before = look();
+  fs.writeFileSync(file, JSON.stringify({ lyrics: { enabled: 'yes', otherApps: 1, island: 'x' } }));
+  const odd = look();
+  fs.writeFileSync(file, JSON.stringify({ lyrics: { enabled: true, island: false } }));
+  return before === 'false false true true' && odd === before && look() === 'true false false true';
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;

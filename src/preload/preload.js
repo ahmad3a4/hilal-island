@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('island', {
   focusInput: (on) => ipcRenderer.invoke('focus-input', !!on),
   uiState: (state) => ipcRenderer.send('ui:state', state),
   media: (cmd, id, arg) => ipcRenderer.send('media', { cmd, id, arg }),
+  lyrics: (id) => ipcRenderer.invoke('lyrics:get', id),
   sound: (cmd, value, pid) => ipcRenderer.send('sound', { cmd, value, pid }),
   systemWatch: (on) => ipcRenderer.send('system:watch', !!on),
   fpsAllow: () => ipcRenderer.invoke('fps:allow'),

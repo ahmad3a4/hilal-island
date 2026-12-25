@@ -22,7 +22,7 @@ Hilal puts a small, smooth island at the top of your screen, like the Dynamic Is
 • Keyboard: a short pop-up when you switch typing language or turn on Caps Lock.
 • Prayer times: accurate times for your city, the azan with your choice of voice, music paused for the azan, and short azkar and Quran verses during the day.
 
-Hilal works offline, has no account and no ads, and sends nothing about you anywhere. It's free and open source.
+Hilal works offline, has no account and no ads, and sends nothing about you anywhere. If you turn on lyrics, it sends the name of the song to lrclib.net to find them. It's free and open source.
 
 **What's new in this version:**
 Hilal 1.4.0: uses less memory, more exact prayer times in Morocco, Jordan and northern summers, and fixes for downloads, brightness and volume.
@@ -71,7 +71,7 @@ Prayer times, azan and azkar
 • لوحة المفاتيح: نافذة قصيرة حين تبدّل لغة الكتابة أو تشغّل Caps Lock.
 • مواقيت الصلاة: أوقات دقيقة لمدينتك، والأذان بالصوت الذي تختاره، وإيقاف الموسيقى عند الأذان، وأذكار وآيات قصيرة خلال اليوم.
 
-يعمل هلال دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل أي شيء عنك. مجاني ومفتوح المصدر.
+يعمل هلال دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل أي شيء عنك. وإذا شغّلت كلمات الأغاني يرسل اسم الأغنية إلى lrclib.net ليجدها. مجاني ومفتوح المصدر.
 
 **الجديد في هذا الإصدار:**
 هلال 1.4.0: ذاكرة أقل، ومواقيت أدقّ في المغرب والأردن وفي صيف البلاد الشمالية، وإصلاحات للتنزيلات والسطوع والصوت.

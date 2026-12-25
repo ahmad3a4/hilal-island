@@ -13,6 +13,8 @@ const { PrayerScheduler, Reminders } = require('./scheduler');
 const { METHODS, NAMES_AR, NAMES_EN } = require('./prayer');
 const { CITIES, nearestCity } = require('./cities');
 const { PlayTime } = require('./playtime');
+const { createLyrics } = require('./lyrics');
+const LYRICS = require('../shared/lyrics');
 const I18N = require('../shared/i18n');
 
 const { tr } = I18N;
@@ -83,6 +85,8 @@ let tray = null;
 let settings;
 let helper;
 let downloads;
+// Test runs (a separate test profile) can use a local copy of the lyrics site.
+const lyrics = createLyrics({ version: app.getVersion(), site: (process.env.DI_USER_DATA && process.env.DI_LYRICS_SITE) || undefined });
 let prayer;
 let reminders;
 let azanTimeout = null;
@@ -998,6 +1002,19 @@ function registerIpc() {
   ipcMain.on('media', (_e, { cmd, id, arg }) => {
     if (['toggle', 'play', 'pause', 'next', 'prev'].includes(cmd)) helper.send(cmd, id || '');
     else if (cmd === 'seek') helper.send('seek', id || '', Number(arg) || 0);
+  });
+
+  // The page only says which player; the names come from Windows and the rules are checked again here.
+  ipcMain.handle('lyrics:get', async (_e, id) => {
+    const s = state.media.sessions.find((x) => x.id === id);
+    if (!s || LYRICS.why(s, settings.get().lyrics)) return null;
+    const { title, artist } = s;
+    try {
+      return { title, artist, ...await lyrics.get(s) };
+    } catch (err) {
+      activity(`lyrics: ${err.message}`);
+      return { title, artist, status: 'error', lines: [] };
+    }
   });
 
   ipcMain.handle('dl:add', (_e, url) => {
