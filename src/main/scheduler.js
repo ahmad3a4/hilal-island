@@ -1,6 +1,6 @@
 'use strict';
-// Timers for the azan (with a heads-up a few minutes before) and for the
-// rotating ayat / azkar reminders.
+// Timers for the azan (with a heads-up a few minutes before), for the end of suhoor in Ramadan, and
+// for the rotating ayat / azkar reminders.
 const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
@@ -67,7 +67,7 @@ class PrayerScheduler extends EventEmitter {
     if (nowDate.toDateString() !== this.dayKey) this.refresh();
     if (this.schedule && now >= this.schedule.next.time) this.refresh();
 
-    const { azan: s, location } = this.getSettings();
+    const { azan: s, location, ramadan } = this.getSettings();
     if (location.confirmed === false) return; // no city chosen yet: these would be another city's times
     for (const e of this.events) {
       if (!s.prayers[e.key]) continue;
@@ -82,6 +82,15 @@ class PrayerScheduler extends EventEmitter {
         this.fired.add(azanKey);
         if (s.enabled) this.emit('azan', e);
       }
+    }
+    if (!ramadan.enabled || !ramadan.suhoorMinutes) return;
+    // From then on the heads-up before Fajr says the same; one of them is enough.
+    const headsUp = s.enabled && s.prayers.fajr ? s.preAlertMinutes * 60e3 : 0;
+    for (const f of this.schedule.fasts) {
+      const key = `${new Date(f.suhoor).toDateString()}:suhoor`;
+      if (this.fired.has(key) || now < f.suhoor - ramadan.suhoorMinutes * 60e3 || now >= f.suhoor - Math.max(headsUp, 30e3)) continue;
+      this.fired.add(key);
+      this.emit('suhoor', { time: f.suhoor, minutes: Math.round((f.suhoor - now) / 60e3) });
     }
   }
 }

@@ -15,16 +15,16 @@ function sysBytes(n, digits = 1) {
     v /= 1024;
     i++;
   }
-  return `${v.toFixed(i === 0 || v >= 100 ? 0 : digits)} ${units[i]}`;
+  return ltr(`${v.toFixed(i === 0 || v >= 100 ? 0 : digits)} ${units[i]}`);
 }
 
-const fmtRate = (n) => (n == null ? '--' : `${sysBytes(n)}/s`);
+const fmtRate = (n) => (n == null ? '--' : ltr(`${sysBytes(n)}/s`));
 
 function fmtUptime(s) {
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+  return d ? tr('{d}d {h}h', { d, h }) : h ? tr('{h}h {m}m', { h, m }) : mins(m);
 }
 
 const tempClass = (t) => (t == null ? '' : t >= 80 ? 'hot' : t >= 65 ? 'warm' : 'cool');
@@ -89,14 +89,14 @@ function sysCard(key, iconName, title, extra = '') {
 }
 
 function disksHtml(disks) {
-  if (!disks || !disks.length) return '<div class="mx-empty">Looking at your drives...</div>';
+  if (!disks || !disks.length) return `<div class="mx-empty">${tr('Looking at your drives...')}</div>`;
   return disks.map((dk) => {
     const used = dk.total ? (dk.total - dk.free) / dk.total : 0;
     const low = dk.total && dk.free / dk.total < 0.1;
     return `<div class="sys-disk${low ? ' low' : ''}">
-      <b>${esc(dk.name)}</b><span class="sys-disk-label">${esc(dk.label || 'Local disk')}</span>
+      <b>${bdi(dk.name)}</b><span class="sys-disk-label">${bdi(dk.label || tr('Local disk'))}</span>
       <div class="sys-bar"><i style="width:${(used * 100).toFixed(1)}%"></i></div>
-      <span class="sys-disk-free">${sysBytes(dk.free, 0)} free of ${sysBytes(dk.total, 0)}</span>
+      <span class="sys-disk-free">${tr('{free} free of {total}', { free: sysBytes(dk.free, 0), total: sysBytes(dk.total, 0) })}</span>
     </div>`;
   }).join('');
 }
@@ -107,19 +107,19 @@ function renderSystem() {
   ui.disksKey = '';
   const d = S.system;
   if (!d) {
-    v.innerHTML = `<div class="empty">${ic('activity')}<b>Reading your PC...</b><span>CPU, memory, GPU, network and drives show up here.</span></div>`;
+    v.innerHTML = `<div class="empty">${ic('activity')}<b>${tr('Reading your PC...')}</b><span>${tr('CPU, memory, GPU, network and drives show up here.')}</span></div>`;
     return;
   }
   v.innerHTML = `<div class="sys">
     <div class="sys-fps" data-fps>${fpsRowHtml()}</div>
     <div class="sys-grid">
-      ${sysCard('cpu', 'cpu', 'CPU')}
-      ${sysCard('mem', 'layers', 'Memory')}
-      ${ui.sysGpu ? sysCard('gpu', 'monitor', 'GPU', ui.sysGpuTemp ? '<span class="sys-temp" data-v="gputemp"></span>' : '') : ''}
-      ${sysCard('net', 'globe', 'Network')}
+      ${sysCard('cpu', 'cpu', tr('CPU'))}
+      ${sysCard('mem', 'layers', tr('Memory'))}
+      ${ui.sysGpu ? sysCard('gpu', 'monitor', tr('GPU'), ui.sysGpuTemp ? '<span class="sys-temp" data-v="gputemp"></span>' : '') : ''}
+      ${sysCard('net', 'globe', tr('Network'))}
     </div>
     <div data-playtime></div>
-    <div class="s-title">${ic('hardDrive')}Storage<span class="sys-up" data-v="uptime"></span></div>
+    <div class="s-title">${ic('hardDrive')}${tr('Storage')}<span class="sys-up" data-v="uptime"></span></div>
     <div class="sys-disks" data-disks></div>
     <div data-devices></div>
   </div>`;
@@ -153,31 +153,31 @@ function updateSystem(fresh = false) {
   };
 
   set('[data-v="cpu"]', d.cpu.usage == null ? '--' : `${d.cpu.usage}%`);
-  set('[data-sub="cpu"]', `${shortCpu(d.cpu.model)} · ${d.cpu.threads} threads`);
+  set('[data-sub="cpu"]', tr('{cpu} · {n} threads', { cpu: shortCpu(d.cpu.model), n: d.cpu.threads }));
   spark('cpu', sysHist.cpu, 100);
 
   set('[data-v="mem"]', `${memPct(d.mem)}%`);
-  set('[data-sub="mem"]', `${sysBytes(d.mem.total - d.mem.free)} of ${sysBytes(d.mem.total)}`);
+  set('[data-sub="mem"]', tr('{a} of {b}', { a: sysBytes(d.mem.total - d.mem.free), b: sysBytes(d.mem.total) }));
   spark('mem', sysHist.mem, 100);
 
   if (d.gpu && ui.sysGpu) {
     set('[data-v="gpu"]', d.gpu.util == null ? '--' : `${d.gpu.util}%`);
-    set('[data-sub="gpu"]', `${(d.gpu.name || 'GPU').replace(/^NVIDIA /, '')}${d.gpu.memTotal ? ` · ${sysBytes(d.gpu.memUsed)} of ${sysBytes(d.gpu.memTotal, 0)}` : ''}`);
+    set('[data-sub="gpu"]', `${ltr((d.gpu.name || 'GPU').replace(/^NVIDIA /, ''))}${d.gpu.memTotal ? ` · ${tr('{a} of {b}', { a: sysBytes(d.gpu.memUsed), b: sysBytes(d.gpu.memTotal, 0) })}` : ''}`);
     const temp = v.querySelector('[data-v="gputemp"]');
     if (temp) {
-      temp.textContent = `${d.gpu.temp}°C`;
+      temp.textContent = ltr(`${d.gpu.temp}°C`);
       temp.className = `sys-temp ${tempClass(d.gpu.temp)}`;
     }
     spark('gpu', sysHist.gpu, 100);
   }
 
-  set('[data-v="net"]', d.net ? `↓ ${fmtRate(d.net.rx)}` : '--');
-  set('[data-sub="net"]', d.net ? `↑ ${fmtRate(d.net.tx)} up` : ' ');
+  set('[data-v="net"]', d.net ? ltr(`↓ ${fmtRate(d.net.rx)}`) : '--');
+  set('[data-sub="net"]', d.net ? tr('↑ {rate} up', { rate: fmtRate(d.net.tx) }) : ' ');
   const netMax = Math.max(64 * 1024, ...sysHist.rx.filter((x) => x != null), ...sysHist.tx.filter((x) => x != null));
   spark('rx', sysHist.rx, netMax);
   spark('tx', sysHist.tx, netMax);
 
-  set('[data-v="uptime"]', `Up ${fmtUptime(d.uptime)}`);
+  set('[data-v="uptime"]', tr('Up {time}', { time: fmtUptime(d.uptime) }));
   renderDevices();
   renderPlaytime();
   const disksKey = JSON.stringify(d.disks || []);
@@ -215,7 +215,7 @@ function updateSysReadout() {
   const second = E.compact.querySelector('[data-sys="second"]');
   if (!second) return;
   if (d.gpu && d.gpu.temp != null) {
-    second.textContent = `${d.gpu.temp}°`;
+    second.textContent = ltr(`${d.gpu.temp}°`);
     second.className = tempClass(d.gpu.temp);
   } else {
     second.textContent = `${memPct(d.mem)}%`;
@@ -240,23 +240,23 @@ const fpsClass = (n) => (n == null || n <= 0 ? '' : n < 30 ? 'low' : n < 60 ? 'm
 function fpsHelp(f) {
   if (f.available === true) return '';
   if (f.reason === 'permission') {
-    return f.requested ? 'Almost done: sign out of Windows and back in, and FPS starts working'
-      : 'Windows needs your OK once to count frames, like Game Bar does (asks for admin, then a sign-out)';
+    return f.requested ? tr('Almost done: sign out of Windows and back in, and FPS starts working')
+      : tr('Windows needs your OK once to count frames, like Game Bar does (asks for admin, then a sign-out)');
   }
-  return f.available === false ? `FPS isn't available on this PC (${f.reason || 'unknown'})` : 'Checking...';
+  return f.available === false ? tr("FPS isn't available on this PC ({reason})", { reason: f.reason || tr('unknown') }) : tr('Checking...');
 }
 
 // "dynamic island - Visual Studio Code" or "FortniteClient-Win64-Shipping": the title reads better.
-const fpsAppName = (f) => (f.title || f.app || 'The app in front');
+const fpsAppName = (f) => (f.title || f.app || tr('The app in front'));
 
 function fpsRowHtml() {
   const f = S.fps || {};
   if (f.available !== true) {
     const allow = f.reason === 'permission' && !f.requested;
     return `<span class="sys-ic">${ic('gamepad')}</span><div class="sys-fps-text"><b>FPS</b><span>${esc(fpsHelp(f))}</span></div>`
-      + (allow ? '<button class="btn small" data-act="fps-allow">Allow</button>' : '');
+      + (allow ? `<button class="btn small" data-act="fps-allow">${tr('Allow')}</button>` : '');
   }
-  return `<span class="sys-ic">${ic('gamepad')}</span><div class="sys-fps-text"><b>FPS</b><span data-fps-app>${esc(fpsAppName(f))}</span></div>`
+  return `<span class="sys-ic">${ic('gamepad')}</span><div class="sys-fps-text"><b>FPS</b><span data-fps-app${auto()}>${esc(fpsAppName(f))}</span></div>`
     + `<span class="sys-big"><span data-fps-num>--</span><small>FPS</small></span>`;
 }
 
@@ -293,7 +293,7 @@ function updateFps() {
   const num = row.querySelector('[data-fps-num]');
   if (num) num.textContent = n == null ? '--' : String(n);
   const app = row.querySelector('[data-fps-app]');
-  if (app) app.textContent = n == null ? `${fpsAppName(f)} isn't drawing frames right now` : fpsAppName(f);
+  if (app) app.textContent = n == null ? tr("{app} isn't drawing frames right now", { app: fpsAppName(f) }) : fpsAppName(f);
 }
 
 api.on('fps', (f) => {
@@ -321,15 +321,15 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-act="fps-allow"]');
   if (!t || t.disabled) return;
   t.disabled = true;
-  t.textContent = 'Waiting for Windows...';
+  t.textContent = tr('Waiting for Windows...');
   const r = await api.fpsAllow();
   if (r && r.ok) {
-    present('toast', { icon: 'check', tone: 'ok', title: 'Almost done', text: 'Sign out of Windows and back in, and FPS starts working.', wrap: true, duration: 12 });
+    present('toast', { icon: 'check', tone: 'ok', title: tr('Almost done'), text: tr('Sign out of Windows and back in, and FPS starts working.'), wrap: true, duration: 12 });
   } else if (!(r && r.cancelled)) {
-    present('toast', { icon: 'x', tone: 'bad', title: "FPS couldn't be turned on", text: 'Windows refused the change. Try again, or run Hilal as an administrator once.', wrap: true, duration: 10 });
+    present('toast', { icon: 'x', tone: 'bad', title: tr("FPS couldn't be turned on"), text: tr('Windows refused the change. Try again, or run Hilal as an administrator once.'), wrap: true, duration: 10 });
   }
   t.disabled = false;
-  t.textContent = 'Allow';
+  t.textContent = tr('Allow');
   updateFps();
   if (ui.mode === 'expanded' && ui.tab === 'settings') renderSettings(true);
 });
@@ -345,12 +345,12 @@ function devicesHtml() {
   const rows = [...list].sort((a, b) => (b.connected - a.connected) || a.name.localeCompare(b.name)).map((d) => {
     const b = d.battery;
     const low = b != null && b <= 20 && !d.charging;
-    const battery = !d.connected ? '<span class="dev-state">Not connected</span>'
-      : b == null ? '<span class="dev-state">Connected</span>'
+    const battery = !d.connected ? `<span class="dev-state">${tr('Not connected')}</span>`
+      : b == null ? `<span class="dev-state">${tr('Connected')}</span>`
         : `<div class="sys-bar dev-bar${low ? ' low' : ''}"><i style="width:${b}%"></i></div><span class="dev-pct${low ? ' low' : ''}">${d.charging ? ic('zap') : ''}${b}%</span>`;
-    return `<div class="dev${d.connected ? '' : ' off'}"><span class="dev-ic">${ic(DEVICE_ICON[d.kind] || 'bluetooth')}</span><b>${esc(d.name)}</b>${battery}</div>`;
+    return `<div class="dev${d.connected ? '' : ' off'}"><span class="dev-ic">${ic(DEVICE_ICON[d.kind] || 'bluetooth')}</span><b${auto()}>${esc(d.name)}</b>${battery}</div>`;
   }).join('');
-  return `<div class="s-title">${ic('bluetooth')}Devices</div><div class="sys-devs">${rows}</div>`;
+  return `<div class="s-title">${ic('bluetooth')}${tr('Devices')}</div><div class="sys-devs">${rows}</div>`;
 }
 
 function renderDevices() {
@@ -378,7 +378,7 @@ api.on('toast', (t) => { if (t) present('toast', t); });
 const fmtPlay = (s) => {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return h ? `${h}h ${m}m` : `${Math.max(m, s > 0 ? 1 : 0)}m`;
+  return h ? tr('{h}h {m}m', { h, m }) : mins(Math.max(m, s > 0 ? 1 : 0));
 };
 let playtimeHtmlLast = '';
 
@@ -387,15 +387,15 @@ function playtimeHtml() {
   if (!p || !p.games.length) return '';
   const max = Math.max(...p.week.map((d) => d.secs), 1);
   const bars = p.week.map((d, i) => {
-    const label = i === 6 ? 'Today' : new Date(`${d.day}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' });
+    const label = i === 6 ? tr('Today') : fmtDate(new Date(`${d.day}T12:00:00`), { weekday: isAr() ? 'narrow' : 'short' });
     return `<div class="pt-day${i === 6 ? ' today' : ''}" title="${fmtPlay(d.secs)}"><i style="height:${Math.max(3, (d.secs / max) * 100)}%"></i><span>${label}</span></div>`;
   }).join('');
   const games = p.games.slice(0, 5).map((g) => `<div class="pt-game">
       <span class="pt-ic">${g.icon ? `<img src="${g.icon}" alt="" />` : ic('controller')}</span>
-      <b>${esc(g.name)}</b>${g.playing ? '<span class="pt-live">Playing</span>' : ''}
-      <span class="pt-t">${fmtPlay(g.today)} <small>today</small></span><span class="pt-t muted">${fmtPlay(g.week)} <small>this week</small></span>
+      <b${auto()}>${esc(g.name)}</b>${g.playing ? `<span class="pt-live">${tr('Playing')}</span>` : ''}
+      <span class="pt-t">${fmtPlay(g.today)} <small>${tr('today')}</small></span><span class="pt-t muted">${fmtPlay(g.week)} <small>${tr('this week')}</small></span>
     </div>`).join('');
-  return `<div class="s-title">${ic('controller')}Play time<span class="sys-up">Today ${fmtPlay(p.today)}</span></div>
+  return `<div class="s-title">${ic('controller')}${tr('Play time')}<span class="sys-up">${tr('Today {time}', { time: fmtPlay(p.today) })}</span></div>
     <div class="pt"><div class="pt-week">${bars}</div><div class="pt-games">${games}</div></div>`;
 }
 

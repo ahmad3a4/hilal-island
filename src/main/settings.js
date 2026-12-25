@@ -29,6 +29,11 @@ function createDefaults(app) {
       resumeAfter: false,
       duaAfter: true,
     },
+    ramadan: {
+      enabled: true, // countdowns to iftar and to the end of suhoor; only shows in Ramadan
+      allDay: false, // on the closed island all day, instead of only when it's next
+      suhoorMinutes: 45, // a reminder this long before Fajr (0 for none)
+    },
     azkar: {
       enabled: true,
       intervalMinutes: 5,
@@ -44,6 +49,12 @@ function createDefaults(app) {
       maxActive: 3,
       watchBrowser: true,
       clipboard: true,
+    },
+    lyrics: {
+      enabled: false, // off until you say so: finding them sends the song's name to lrclib.net
+      otherApps: false, // also for browsers and apps that aren't music apps
+      island: true, // the line being sung on the closed island
+      panel: true, // all of them in the Music tab
     },
     keyboard: {
       language: true, // a pop-up when you switch typing language
@@ -64,6 +75,10 @@ function createDefaults(app) {
       fpsRequested: false, // you allowed FPS once (Windows needs a sign-out before it takes effect)
     },
     general: {
+      language: 'auto', // 'en', 'ar', or 'auto' for the language of Windows
+      theme: THEMES.DEFAULT, // the look of the island, see src/shared/themes.js
+      color: THEMES.DEFAULT_COLOR, // its highlight color
+      transparency: 30, // how see-through the Glass theme is, in percent
       launchAtStartup: false,
       hideInFullscreen: true,
       timeFormat: '12h',
@@ -75,6 +90,8 @@ function createDefaults(app) {
     },
   };
 }
+
+const THEMES = require('../shared/themes');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -119,11 +136,18 @@ function sanitize(s, d) {
   s.azan.volume = clamp(s.azan.volume, 0, 1, d.azan.volume);
   s.azan.preAlertMinutes = Math.round(clamp(s.azan.preAlertMinutes, 0, 60, d.azan.preAlertMinutes));
   if (!['full', 'short', 'tone', 'silent'].includes(s.azan.mode)) s.azan.mode = 'full';
+  s.ramadan.enabled = s.ramadan.enabled !== false;
+  s.ramadan.allDay = s.ramadan.allDay === true;
+  s.ramadan.suhoorMinutes = Math.round(clamp(s.ramadan.suhoorMinutes, 0, 180, d.ramadan.suhoorMinutes));
   s.azkar.intervalMinutes = clamp(s.azkar.intervalMinutes, 1, 240, d.azkar.intervalMinutes);
   s.azkar.durationSeconds = Math.round(clamp(s.azkar.durationSeconds, 5, 120, d.azkar.durationSeconds));
   s.downloads.connections = Math.round(clamp(s.downloads.connections, 1, 16, d.downloads.connections));
   s.downloads.maxActive = Math.round(clamp(s.downloads.maxActive, 1, 6, d.downloads.maxActive));
   if (typeof s.downloads.folder !== 'string' || !s.downloads.folder) s.downloads.folder = d.downloads.folder;
+  if (!['auto', 'en', 'ar'].includes(s.general.language)) s.general.language = 'auto';
+  if (!THEMES.names.includes(s.general.theme)) s.general.theme = THEMES.DEFAULT;
+  if (!THEMES.colors.includes(s.general.color)) s.general.color = THEMES.DEFAULT_COLOR;
+  s.general.transparency = Math.round(clamp(s.general.transparency, 10, 70, d.general.transparency));
   if (!['12h', '24h'].includes(s.general.timeFormat)) s.general.timeFormat = '12h';
   s.general.islandOffset = Math.round(clamp(s.general.islandOffset, 0, 4000, 0));
   s.general.lockPosition = s.general.lockPosition === true;
@@ -135,6 +159,10 @@ function sanitize(s, d) {
   s.devices.connectPopup = s.devices.connectPopup !== false;
   if (s.mic.shortcut !== 'off' && !isShortcut(s.mic.shortcut)) s.mic.shortcut = 'Control+Alt+K';
   s.mic.sound = s.mic.sound !== false;
+  s.lyrics.enabled = s.lyrics.enabled === true;
+  s.lyrics.otherApps = s.lyrics.otherApps === true;
+  s.lyrics.island = s.lyrics.island !== false;
+  s.lyrics.panel = s.lyrics.panel !== false;
   s.keyboard.language = s.keyboard.language !== false;
   s.keyboard.capsLock = s.keyboard.capsLock !== false;
   s.mic.overlay = s.mic.overlay !== false;

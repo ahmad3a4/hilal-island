@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const CHANNELS = [
   'settings', 'prayer', 'media', 'thumb', 'downloads', 'download:done', 'download:failed', 'reminder', 'azan:start', 'azan:end',
-  'prayer:pre-alert', 'clipboard:link', 'fullscreen', 'window:blur', 'ui:open', 'toast', 'pointer', 'window:visible',
+  'prayer:pre-alert', 'prayer:suhoor', 'clipboard:link', 'fullscreen', 'window:blur', 'ui:open', 'toast', 'pointer', 'window:visible',
   'sound:volume', 'sound:mixer', 'sound:peaks', 'brightness', 'system', 'fps', 'game', 'devices', 'mic', 'playtime', 'pill', 'update:available', 'update:progress', 'kbd',
 ];
 
@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('island', {
   focusInput: (on) => ipcRenderer.invoke('focus-input', !!on),
   uiState: (state) => ipcRenderer.send('ui:state', state),
   media: (cmd, id, arg) => ipcRenderer.send('media', { cmd, id, arg }),
+  lyrics: (id) => ipcRenderer.invoke('lyrics:get', id),
   sound: (cmd, value, pid) => ipcRenderer.send('sound', { cmd, value, pid }),
   systemWatch: (on) => ipcRenderer.send('system:watch', !!on),
   fpsAllow: () => ipcRenderer.invoke('fps:allow'),

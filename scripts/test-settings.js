@@ -33,6 +33,42 @@ test('still not after closing Hilal without choosing', () => {
   new Settings(app).saveNow();
   return new Settings(app).get().location.confirmed === false;
 });
+test('settings from before Ramadan mode get its defaults', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const r = new Settings(app).get().ramadan;
+  return r.enabled === true && r.allDay === false && r.suhoorMinutes === 45;
+});
+test('odd Ramadan settings are put right', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london, ramadan: { enabled: false, allDay: 'x', suhoorMinutes: -5 } }));
+  const r = new Settings(app).get().ramadan;
+  return r.enabled === false && r.allDay === false && r.suhoorMinutes === 0;
+});
+test('the language follows Windows until you choose one', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const before = new Settings(app).get().general.language;
+  saved({ general: { language: 'ar' } });
+  const after = new Settings(app).get().general.language;
+  fs.writeFileSync(file, JSON.stringify({ location: london, general: { language: 'xx' } }));
+  return before === 'auto' && after === 'ar' && new Settings(app).get().general.language === 'auto';
+});
+test('the island stays black and gold until you choose a theme, and unknown ones are ignored', () => {
+  const look = () => { const g = new Settings(app).get().general; return `${g.theme} ${g.color} ${g.transparency}`; };
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const before = look();
+  saved({ general: { theme: 'glass', color: 'pink', transparency: 60 } });
+  const after = look();
+  fs.writeFileSync(file, JSON.stringify({ general: { theme: 'tartan', color: 7, transparency: 100 } }));
+  return before === 'black gold 30' && after === 'glass pink 60' && look() === 'black gold 70';
+});
+test('lyrics stay off until you turn them on, also in a damaged file', () => {
+  saved({ general: {} });
+  const look = () => { const l = new Settings(app).get().lyrics; return `${l.enabled} ${l.otherApps} ${l.island} ${l.panel}`; };
+  const before = look();
+  fs.writeFileSync(file, JSON.stringify({ lyrics: { enabled: 'yes', otherApps: 1, island: 'x' } }));
+  const odd = look();
+  fs.writeFileSync(file, JSON.stringify({ lyrics: { enabled: true, island: false } }));
+  return before === 'false false true true' && odd === before && look() === 'true false false true';
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;

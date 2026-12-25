@@ -35,6 +35,7 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 - 18 calculation methods (Egyptian, Umm al-Qura, Muslim World League, ISNA, Karachi, Dubai, Kuwait, Qatar, Turkey and more) and over 100 cities. You can also let Windows detect your location.
 - Asr by the standard method or Hanafi, a Hijri date adjustment, and per-prayer fine-tuning to match your local mosque.
 - A heads-up a few minutes before each prayer, with a countdown.
+- **Ramadan mode:** in Ramadan the island counts down to iftar and to the end of suhoor, with a reminder before Fajr. It turns on by itself, and the Hijri date adjustment moves it if your country starts on another day.
 - At prayer time Hilal plays the azan (three voices included, or use your own file, with a separate voice for Fajr if you like), **pauses Spotify, YouTube and any other media app**, and afterwards shows the du'a after the azan.
 - For apps that can't be paused, such as some games and players, it can mute them until the azan ends.
 
@@ -60,6 +61,8 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 <img src="docs/screenshots/music.png" alt="Music panel with album art, progress and controls" />
 
 Works with any app that uses the Windows media controls, such as Spotify, YouTube and other sites in Chrome, Edge or Firefox, and Windows Media Player. You get the album art, the progress bar and play/pause/next/previous controls. The colors follow the album cover.
+
+**Lyrics.** Press the lyrics button in the Music tab and the line being sung shows on the island, while the Music tab shows the whole song and follows it. Click a line to jump there, in players that allow it. Lyrics are off until you turn them on, because Hilal has to send the name of the song to a lyrics site to find them (see [Privacy](#privacy)). For songs on YouTube, also turn on Settings → *Lyrics* → **Browsers and other apps too**. Not every song has lyrics, and some have them without times; then you scroll along yourself.
 
 ### Sound and brightness
 
@@ -101,7 +104,9 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 
 Everything is in the island itself (the gear icon): location and calculation method, azan voice, length and volume, which prayers have an azan, how often reminders appear, the download folder, the volume pop-up, the island's position, start with Windows, and more.
 
-The interface is in English. Prayer names, verses and azkar are in Arabic.
+**Themes.** Under Settings → *Appearance*, pick a theme (Black, Graphite, Night blue, Emerald, Plum, Glass, Light, or Automatic to follow the light or dark mode of Windows) and a highlight color (gold, green, blue, purple, pink or orange). Glass lets you see what is behind the island, with a slider for how much.
+
+The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
 
 ## Install
 
@@ -131,7 +136,9 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 
 ## Privacy
 
-Hilal works offline. It has no account, no ads, no analytics, and it sends nothing anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
+Hilal works offline. It has no account, no ads, no analytics, and it sends nothing about you anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
+
+**If you turn on lyrics,** Hilal sends the names of the song, the artist and the album, and how long the song is, to [lrclib.net](https://lrclib.net), a free and open lyrics collection. Lyrics are off until you turn them on. Only known music apps are included; titles from browsers and other apps are sent only if you turn that on as well.
 
 ## Build from source
 
@@ -146,7 +153,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, updates, the downloader and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, the themes, updates, the downloader, the lyrics and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 
@@ -164,6 +171,10 @@ native/          HilalHelper, a small Rust program that reads and controls
 assets/          fonts, azan recordings, verses, azkar, icon
 ```
 
+The texts of the interface are written in English inside `tr('…')`, and their Arabic is in `src/shared/i18n.js`. `npm run test:language` lists the ones that have no translation yet.
+
+The themes are at the top of `src/renderer/styles.css`, and their names in `src/shared/themes.js`. `npm run test:theme` checks that every text is readable in every theme and color.
+
 The native helper is a single small file with nothing to install next to it. `npm run build:helper` builds it; the first time, Rust also downloads the toolchain it needs.
 
 ## Troubleshooting
@@ -178,6 +189,7 @@ The native helper is a single small file with nothing to install next to it. `np
 ## Credits
 
 - **Quran text:** [Tanzil Project](https://tanzil.net), Uthmani text, used verbatim under its terms (the notice is inside `assets/data/ayat.json`).
+- **Lyrics:** [LRCLIB](https://lrclib.net), if you turn them on.
 - **Azkar and du'a:** from the authentic Sunnah collections. The source is shown under each one.
 - **Windows APIs in Rust:** [windows-rs](https://github.com/microsoft/windows-rs) by Microsoft, MIT or Apache 2.0 license.
 - **Fonts:** [Amiri Quran](https://github.com/aliftype/amiri) and [IBM Plex Sans Arabic](https://github.com/IBM/plex), SIL Open Font License.
