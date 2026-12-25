@@ -13,6 +13,9 @@ const { PrayerScheduler, Reminders } = require('./scheduler');
 const { METHODS, NAMES_AR, NAMES_EN } = require('./prayer');
 const { CITIES, nearestCity } = require('./cities');
 const { PlayTime } = require('./playtime');
+const I18N = require('../shared/i18n');
+
+const { tr } = I18N;
 const updater = require('./updater');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -20,9 +23,9 @@ const ASSETS = path.join(ROOT, 'assets');
 const WIN_W = 900;
 const WIN_H = 540;
 const VOICES = [
-  { id: 'azan-1.ogg', label: 'Voice 1' },
-  { id: 'azan-2.ogg', label: 'Voice 2' },
-  { id: 'azan-3.mp3', label: 'Voice 3 (short)' },
+  { id: 'azan-1.ogg' },
+  { id: 'azan-2.ogg' },
+  { id: 'azan-3.mp3' }, // a short one
 ];
 const DOWNLOADABLE = new Set(('zip rar 7z tar gz tgz bz2 xz exe msi msix appx apk iso img dmg bin mp4 mkv avi mov webm wmv flv m4v ' +
   'mp3 m4a flac wav aac ogg opus pdf epub doc docx xls xlsx ppt pptx csv torrent jar deb rpm').split(' '));
@@ -109,6 +112,15 @@ if (!app.requestSingleInstanceLock()) {
 // (Task Manager > Startup apps), so Hilal's own updater and Run-key entry are off.
 const STORE = !!process.windowsStore || process.env.DI_STORE === '1'; // DI_STORE: try it from the project
 
+// The first of the languages Windows shows its own menus in (Settings > Time & language)
+function systemLanguage() {
+  try { return app.getPreferredSystemLanguages()[0] || app.getLocale(); } catch { return app.getLocale(); }
+}
+
+function applyLanguage() {
+  I18N.use(I18N.resolve(settings.get().general.language, systemLanguage()));
+}
+
 function meta() {
   return {
     methods: Object.entries(METHODS).map(([id, m]) => ({ id, name: m.name, ar: m.ar })),
@@ -117,6 +129,7 @@ function meta() {
     names: { ar: NAMES_AR, en: NAMES_EN },
     downloadsFolder: app.getPath('downloads'),
     version: app.getVersion(),
+    systemLanguage: systemLanguage(),
     debug: !!process.env.DI_DEBUG,
     store: STORE,
   };
@@ -590,7 +603,7 @@ const DEVICE_ICONS = { headphones: 'headphones', controller: 'gamepad', mouse: '
 
 function onDevices(list) {
   const before = new Map(state.devices.map((d) => [d.id, d]));
-  state.devices = list.map((d) => ({ ...d, name: (d.name || 'Bluetooth device').replace(/[\u2018\u2019]/g, "'"), kind: deviceKind(d) }));
+  state.devices = list.map((d) => ({ ...d, name: (d.name || tr('Bluetooth device')).replace(/[\u2018\u2019]/g, "'"), kind: deviceKind(d) }));
   send('devices', state.devices);
   const s = settings.get().devices;
   for (const d of state.devices) {
@@ -599,7 +612,7 @@ function onDevices(list) {
     if (devicesSeen && d.connected && !(was && was.connected)) {
       activity(`bluetooth: ${d.name} connected${d.battery != null ? ` (${d.battery}%)` : ''}`);
       if (s.connectPopup) {
-        send('toast', { icon: DEVICE_ICONS[d.kind], tone: 'blue', title: `${d.name} connected`, text: d.battery != null ? `Battery ${d.battery}%${d.charging ? ', charging' : ''}` : '', duration: 5, tab: 'system' });
+        send('toast', { icon: DEVICE_ICONS[d.kind], tone: 'blue', title: tr('{name} connected', { name: d.name }), text: d.battery == null ? '' : d.charging ? tr('Battery {n}%, charging', { n: d.battery }) : tr('Battery {n}%', { n: d.battery }), duration: 5, tab: 'system' });
       }
     }
     if (devicesSeen && !d.connected && was && was.connected) activity(`bluetooth: ${d.name} disconnected`);
@@ -612,7 +625,7 @@ function onDevices(list) {
       if (level && level < shown) {
         batteryWarned.set(d.id, level);
         activity(`bluetooth: ${d.name} battery low (${d.battery}%)`);
-        send('toast', { icon: DEVICE_ICONS[d.kind], tone: 'bad', title: `${d.name}: battery low`, text: `${d.battery}% left`, duration: 10, tab: 'system' });
+        send('toast', { icon: DEVICE_ICONS[d.kind], tone: 'bad', title: tr('{name}: battery low', { name: d.name }), text: tr('{n}% left', { n: d.battery }), duration: 10, tab: 'system' });
       }
     }
   }
@@ -821,7 +834,7 @@ function rebuildTrayMenu() {
   const s = settings.get();
   tray.setContextMenu(Menu.buildFromTemplate([
     {
-      label: islandShown ? 'Hide the island' : 'Show the island',
+      label: islandShown ? tr('Hide the island') : tr('Show the island'),
       click: () => {
         if (islandShown) hideIsland();
         else showIsland();
@@ -829,27 +842,27 @@ function rebuildTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: 'Microphone muted',
+      label: tr('Microphone muted'),
       type: 'checkbox',
       checked: !!(state.mic && state.mic.muted),
       enabled: !!(state.mic && state.mic.ok),
       click: () => toggleMic('tray'),
     },
-    { label: 'Show a verse or dhikr now', click: () => { showIsland(); reminders.showNow(); } },
-    { label: 'Pause reminders for 1 hour', click: () => reminders.snooze(3600e3) },
+    { label: tr('Show a verse or dhikr now'), click: () => { showIsland(); reminders.showNow(); } },
+    { label: tr('Pause reminders for 1 hour'), click: () => reminders.snooze(3600e3) },
     { type: 'separator' },
-    { label: 'Test the azan', enabled: !state.azan, click: () => startAzan(testEvent('dhuhr'), { test: true }) },
-    { label: 'Stop the azan', enabled: !!state.azan, click: () => endAzan('stopped') },
+    { label: tr('Test the azan'), enabled: !state.azan, click: () => startAzan(testEvent('dhuhr'), { test: true }) },
+    { label: tr('Stop the azan'), enabled: !!state.azan, click: () => endAzan('stopped') },
     { type: 'separator' },
-    { label: 'Settings', click: () => { showIsland(); send('ui:open', 'settings'); } },
+    { label: tr('Settings'), click: () => { showIsland(); send('ui:open', 'settings'); } },
     ...(STORE ? [] : [{
-      label: 'Start with Windows',
+      label: tr('Start with Windows'),
       type: 'checkbox',
       checked: s.general.launchAtStartup,
       click: (item) => settings.update({ general: { launchAtStartup: item.checked } }),
     }]),
     { type: 'separator' },
-    { label: 'Quit Hilal', click: () => app.quit() },
+    { label: tr('Quit Hilal'), click: () => app.quit() },
   ]));
 }
 
@@ -1005,8 +1018,8 @@ function registerIpc() {
   ipcMain.handle('settings:update', (_e, patch) => settings.update(patch));
   ipcMain.handle('settings:pickFile', async (_e, kind) => {
     const r = await dialog.showOpenDialog({
-      title: kind === 'fajr' ? 'Choose a Fajr azan sound' : 'Choose an azan sound',
-      filters: [{ name: 'Audio', extensions: ['mp3', 'ogg', 'oga', 'opus', 'wav', 'm4a', 'aac', 'flac', 'webm'] }],
+      title: kind === 'fajr' ? tr('Choose a Fajr azan sound') : tr('Choose an azan sound'),
+      filters: [{ name: tr('Audio'), extensions: ['mp3', 'ogg', 'oga', 'opus', 'wav', 'm4a', 'aac', 'flac', 'webm'] }],
       properties: ['openFile'],
     });
     if (!r.canceled && r.filePaths[0]) {
@@ -1016,7 +1029,7 @@ function registerIpc() {
     return settings.get();
   });
   ipcMain.handle('settings:pickFolder', async () => {
-    const r = await dialog.showOpenDialog({ title: 'Save downloads to', defaultPath: settings.get().downloads.folder, properties: ['openDirectory', 'createDirectory'] });
+    const r = await dialog.showOpenDialog({ title: tr('Save downloads to'), defaultPath: settings.get().downloads.folder, properties: ['openDirectory', 'createDirectory'] });
     if (!r.canceled && r.filePaths[0]) settings.update({ downloads: { folder: r.filePaths[0] } });
     return settings.get();
   });
@@ -1096,6 +1109,7 @@ async function start() {
   activity(`Hilal ${app.getVersion()} started${DEMO ? ' (demo)' : ''}`);
   migrateFromOldName();
   settings = new Settings(app);
+  applyLanguage();
   if (settings.problem) logError('settings', settings.problem);
   if (DEMO) settings.update({ location: settings.get().location }); // screenshots use the default city, without being asked
   playtime = new PlayTime(app.getPath('userData'));
@@ -1251,6 +1265,7 @@ async function start() {
   downloads.on('failed', (item) => send('download:failed', item));
 
   settings.on('change', (s, patch) => {
+    applyLanguage();
     send('settings', s);
     if (patch.location || patch.prayer) prayer.refresh();
     if (patch.downloads) {

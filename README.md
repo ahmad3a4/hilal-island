@@ -102,7 +102,7 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 
 Everything is in the island itself (the gear icon): location and calculation method, azan voice, length and volume, which prayers have an azan, how often reminders appear, the download folder, the volume pop-up, the island's position, start with Windows, and more.
 
-The interface is in English. Prayer names, verses and azkar are in Arabic.
+The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
 
 ## Install
 
@@ -147,7 +147,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, updates, the downloader and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, updates, the downloader and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 
@@ -164,6 +164,8 @@ native/          HilalHelper, a small Rust program that reads and controls
                  brightness, reads the GPU and network, and detects fullscreen apps
 assets/          fonts, azan recordings, verses, azkar, icon
 ```
+
+The texts of the interface are written in English inside `tr('…')`, and their Arabic is in `src/shared/i18n.js`. `npm run test:language` lists the ones that have no translation yet.
 
 The native helper is a single small file with nothing to install next to it. `npm run build:helper` builds it; the first time, Rust also downloads the toolchain it needs.
 

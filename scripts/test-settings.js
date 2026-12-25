@@ -43,6 +43,14 @@ test('odd Ramadan settings are put right', () => {
   const r = new Settings(app).get().ramadan;
   return r.enabled === false && r.allDay === false && r.suhoorMinutes === 0;
 });
+test('the language follows Windows until you choose one', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const before = new Settings(app).get().general.language;
+  saved({ general: { language: 'ar' } });
+  const after = new Settings(app).get().general.language;
+  fs.writeFileSync(file, JSON.stringify({ location: london, general: { language: 'xx' } }));
+  return before === 'auto' && after === 'ar' && new Settings(app).get().general.language === 'auto';
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;

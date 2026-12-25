@@ -69,6 +69,7 @@ function createDefaults(app) {
       fpsRequested: false, // you allowed FPS once (Windows needs a sign-out before it takes effect)
     },
     general: {
+      language: 'auto', // 'en', 'ar', or 'auto' for the language of Windows
       launchAtStartup: false,
       hideInFullscreen: true,
       timeFormat: '12h',
@@ -132,6 +133,7 @@ function sanitize(s, d) {
   s.downloads.connections = Math.round(clamp(s.downloads.connections, 1, 16, d.downloads.connections));
   s.downloads.maxActive = Math.round(clamp(s.downloads.maxActive, 1, 6, d.downloads.maxActive));
   if (typeof s.downloads.folder !== 'string' || !s.downloads.folder) s.downloads.folder = d.downloads.folder;
+  if (!['auto', 'en', 'ar'].includes(s.general.language)) s.general.language = 'auto';
   if (!['12h', '24h'].includes(s.general.timeFormat)) s.general.timeFormat = '12h';
   s.general.islandOffset = Math.round(clamp(s.general.islandOffset, 0, 4000, 0));
   s.general.lockPosition = s.general.lockPosition === true;

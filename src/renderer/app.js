@@ -68,14 +68,39 @@ const E = {
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 const is12h = () => !S.settings || S.settings.general.timeFormat !== '24h';
-const DATE_FMT = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const LONG_DATE_FMT = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+// The interface can be in Arabic (tr() and trError() come from i18n.js), which runs right to left.
+const isAr = () => I18N.language === 'ar';
+// Marks that keep "8.2 MB/s" in that order inside Arabic text.
+const ltr = (s) => (isAr() ? `\u2066${s}\u2069` : s);
+// A name inside a line: its brackets and numbers stay with it.
+const bdi = (s) => `<bdi>${esc(s)}</bdi>`;
+// For an element with just a name (a file, a song): it runs in its own direction, so a long English
+// one is still cut at its end.
+const auto = () => (isAr() ? ' dir="auto"' : '');
+const mins = (n) => tr('{n}m', { n });
+const secs = (n) => tr('{n}s', { n });
+
+const dateFormats = new Map();
+// Arabic uses the month names of your city's country (or of Windows, if the city isn't on the list):
+// February is فبراير in Egypt and شباط in Jordan.
+function fmtDate(date, options) {
+  let locale = 'en-US';
+  if (isAr()) {
+    const country = /^([a-z]{2})-/.exec(S.settings.location.cityId || '') || /^ar-([a-z]{2})\b/i.exec(S.meta.systemLanguage || '');
+    locale = `ar${country ? `-${country[1].toUpperCase()}` : ''}-u-ca-gregory-nu-latn`;
+  }
+  const key = locale + JSON.stringify(options);
+  if (!dateFormats.has(key)) dateFormats.set(key, new Intl.DateTimeFormat(locale, options));
+  return dateFormats.get(key).format(date);
+}
 
 function fmtTime(ms) {
   const d = new Date(ms);
   const m = String(d.getMinutes()).padStart(2, '0');
   if (!is12h()) return `${String(d.getHours()).padStart(2, '0')}:${m}`;
   const h = d.getHours() % 12 || 12;
+  if (isAr()) return `\u2067${h}:${m} ${d.getHours() >= 12 ? 'م' : 'ص'}\u2069`;
   return `${h}:${m} ${d.getHours() >= 12 ? 'PM' : 'AM'}`;
 }
 
@@ -98,12 +123,12 @@ function countdownHtml(ms) {
 
 function fmtBytes(b) {
   if (!(b >= 0)) return '-';
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 ** 2) return `${Math.round(b / 1024)} KB`;
-  if (b < 1024 ** 3) return `${(b / 1024 ** 2).toFixed(1)} MB`;
-  return `${(b / 1024 ** 3).toFixed(2)} GB`;
+  if (b < 1024) return ltr(`${b} B`);
+  if (b < 1024 ** 2) return ltr(`${Math.round(b / 1024)} KB`);
+  if (b < 1024 ** 3) return ltr(`${(b / 1024 ** 2).toFixed(1)} MB`);
+  return ltr(`${(b / 1024 ** 3).toFixed(2)} GB`);
 }
-const fmtSpeed = (bps) => `${fmtBytes(Math.round(bps))}/s`;
+const fmtSpeed = (bps) => ltr(`${fmtBytes(Math.round(bps))}/s`);
 
 function minutesAr(n) {
   if (n === 60) return 'ساعة';
@@ -130,6 +155,7 @@ function patchFor(p, value) {
 
 // A new install has no city yet: until you choose one there are no prayer times to show.
 const cityChosen = () => !S.settings || S.settings.location.confirmed !== false;
+const cityName = () => { const l = S.settings.location; return (isAr() && l.ar) || l.name; };
 
 function nextPrayer() {
   const p = S.prayer;
@@ -171,7 +197,7 @@ function appName(aumid) {
   const bang = /!([^!]+)$/.exec(aumid || '');
   if (bang) return bang[1];
   const exe = /([^\\/]+?)(\.exe)?$/i.exec(aumid || '');
-  return exe ? exe[1] : 'Media';
+  return exe ? exe[1] : tr('Media');
 }
 
 function activeSession() {
@@ -219,7 +245,7 @@ function fileKind(name) {
   const ext = (/\.([a-z0-9]{1,5})$/i.exec(name || '') || [])[1];
   const e = ext ? ext.toLowerCase() : '';
   const hit = KINDS.find(([exts]) => exts.includes(e));
-  return { label: e ? e.toUpperCase().slice(0, 4) : 'FILE', tile: hit ? hit[1] : 'linear-gradient(160deg,#5b5b66,#2a2a30)' };
+  return { label: e ? e.toUpperCase().slice(0, 4) : tr('FILE'), tile: hit ? hit[1] : 'linear-gradient(160deg,#5b5b66,#2a2a30)' };
 }
 
 // ================================================================ geometry & modes
@@ -384,8 +410,8 @@ function renderCompact() {
   } else if (primary === 'download') {
     const ds = activeDownloads();
     const p = overallProgress();
-    const name = ds.length > 1 ? `${ds.length} downloads` : ds[0].name;
-    html = `<div class="compact">${ringHtml(p)}<span class="c-title">${esc(name)}</span><span class="c-gap"></span>`
+    const name = ds.length > 1 ? tr('{n} downloads', { n: ds.length }) : downloadName(ds[0]);
+    html = `<div class="compact">${ringHtml(p)}<span class="c-title"${auto()}>${esc(name)}</span><span class="c-gap"></span>`
       + `<span class="c-sub">${fmtSpeed(totalSpeed())}</span>${p != null ? `<span class="c-pct">${Math.floor(p * 100)}%</span>` : ''}</div>`
       + `${p != null ? `<div class="c-progress"><i style="width:${(p * 100).toFixed(1)}%"></i></div>` : ''}`;
   } else if (primary === 'music') {
@@ -393,7 +419,7 @@ function renderCompact() {
     const art = thumbUrl(s);
     const color = S.colors.get(s.thumb) || '#ffffff';
     html = `<div class="compact" style="--accent:${color}"><div class="c-art"${art ? ` style="background-image:url('${art}')"` : ''}>${art ? '' : ic('music')}</div>`
-      + `<span class="c-title">${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>${eqHtml(false)}</div>`;
+      + `<span class="c-title"${auto()}>${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>${eqHtml(false)}</div>`;
   } else {
     const np = nextPrayer();
     const fast = currentFast();
@@ -401,12 +427,12 @@ function renderCompact() {
       ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${fast.name}</span><span class="c-sub">بعد</span>${countdownHtml(fast.time - Date.now())}</div>`
       : np ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
       : cityChosen() ? '<div class="compact idle"><span class="c-idle-dot"></span></div>'
-        : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">Choose your city</span></div>`;
+        : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">${tr('Choose your city')}</span></div>`;
   }
   // CPU / GPU readout after the usual content, if turned on (system.js fills in the numbers)
   const readout = typeof sysReadoutHtml === 'function' ? sysReadoutHtml() : '';
   // a red mic in front while the microphone is muted
-  const mic = S.mic && S.mic.muted ? `<span class="c-mic" title="Microphone muted">${ic('micOff')}</span>` : '';
+  const mic = S.mic && S.mic.muted ? `<span class="c-mic" title="${tr('Microphone muted')}">${ic('micOff')}</span>` : '';
   // the game's FPS, when the island stays on screen over a fullscreen game (system.js fills it in)
   const fps = ui.compactFps ? '<span class="c-fps"><b data-fps-island>--</b><small>FPS</small></span>' : '';
   if (readout || mic || fps) html = `<div class="c-row">${mic}${html}${fps}${readout}</div>`;
@@ -445,20 +471,20 @@ function renderBubble(kind) {
 
 function statusInfo() {
   if (ui.flash && ui.flash.until > Date.now()) return { cls: 'sound', label: ui.flash.label }; // e.g. "Volume 40%"
-  if (ui.azan) return { cls: 'prayer', label: 'Azan' };
-  if (activeDownloads().length) return { cls: 'downloading', label: 'Downloading' };
-  if (isPlaying()) return { cls: 'playing', label: 'Playing' };
-  if (prayerCountdownActive()) return { cls: 'prayer', label: 'Prayer soon' };
-  return { cls: '', label: 'Idle' };
+  if (ui.azan) return { cls: 'prayer', label: tr('Azan') };
+  if (activeDownloads().length) return { cls: 'downloading', label: tr('Downloading') };
+  if (isPlaying()) return { cls: 'playing', label: tr('Playing') };
+  if (prayerCountdownActive()) return { cls: 'prayer', label: tr('Prayer soon') };
+  return { cls: '', label: tr('Idle') };
 }
 
 function renderBar() {
   const st = statusInfo();
-  const tabs = [['music', 'music', 'Music'], ['sound', 'volume', 'Sound'], ['downloads', 'download', 'Downloads'], ['prayer', 'moon', 'Prayer'], ['azkar', 'book', 'Azkar'], ['system', 'activity', 'System']];
+  const tabs = [['music', 'music', tr('Music')], ['sound', 'volume', tr('Sound')], ['downloads', 'download', tr('Downloads')], ['prayer', 'moon', tr('Prayer')], ['azkar', 'book', tr('Azkar')], ['system', 'activity', tr('System')]];
   const dlDot = activeDownloads().length > 0 && ui.tab !== 'downloads';
   const html = `<div class="status-chip ${st.cls}"><span class="dot"></span>${st.label}</div>
     <nav class="tabs">${tabs.map(([id, iconName, label]) => `<button class="tab${ui.tab === id ? ' active' : ''}" data-act="tab" data-tab="${id}" title="${label}">${ic(iconName)}<span class="label">${label}</span>${id === 'downloads' && dlDot ? '<span class="badge-dot"></span>' : ''}</button>`).join('')}</nav>
-    <button class="icon-btn${ui.tab === 'settings' ? ' on' : ''}" data-act="tab" data-tab="settings" title="Settings">${ic('settings')}</button>
+    <button class="icon-btn${ui.tab === 'settings' ? ' on' : ''}" data-act="tab" data-tab="settings" title="${tr('Settings')}">${ic('settings')}</button>
     <div class="clock"><b id="clock-time"></b><span id="clock-date"></span></div>`;
   if (html !== ui.barHtml) {
     ui.barHtml = html;
@@ -472,7 +498,7 @@ function updateClock() {
   if (!t) return;
   const now = new Date();
   t.textContent = fmtTime(now.getTime());
-  $('#clock-date').textContent = DATE_FMT.format(now);
+  $('#clock-date').textContent = fmtDate(now, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function renderExpanded() {
@@ -507,7 +533,7 @@ function renderMusic() {
   const s = activeSession();
   ui.musicKey = musicKey();
   if (!s) {
-    v.innerHTML = `<div class="empty">${ic('music')}<b>Nothing playing</b><span>Play something in Spotify, YouTube or any media app. It shows up here, and it pauses by itself when the azan starts.</span></div>`;
+    v.innerHTML = `<div class="empty">${ic('music')}<b>${tr('Nothing playing')}</b><span>${tr('Play something in Spotify, YouTube or any media app. It shows up here, and it pauses by itself when the azan starts.')}</span></div>`;
     return;
   }
   const art = thumbUrl(s);
@@ -519,16 +545,16 @@ function renderMusic() {
     <div class="m-art"${art ? ` style="background-image:url('${art}')"` : ''}>${art ? '' : ic('music')}</div>
     <div class="m-info">
       <div class="m-top">
-        <div class="m-app"><span class="dot"></span>${esc(appName(s.aumid))}${s.status !== 'playing' ? ' · Paused' : ''}</div>
+        <div class="m-app"><span class="dot"></span>${bdi(appName(s.aumid))}${s.status !== 'playing' ? ` · ${tr('Paused')}` : ''}</div>
         ${sessions.length > 1 ? `<div class="m-sessions">${sessions.slice(0, 4).map((x) => `<button class="m-session${x.id === s.id ? ' on' : ''}" data-act="session" data-id="${esc(x.id)}">${esc(appName(x.aumid))}</button>`).join('')}</div>` : ''}
       </div>
-      <div class="m-title">${esc(s.title || 'Unknown title')}</div>
-      <div class="m-artist">${esc(s.artist || s.album || '')}</div>
+      <div class="m-title"${auto()}>${esc(s.title || tr('Unknown title'))}</div>
+      <div class="m-artist"${auto()}>${esc(s.artist || s.album || '')}</div>
       ${s.dur > 0 ? `<div class="m-progress"><span id="m-pos">${fmtDuration(pos)}</span><div class="m-bar${s.canSeek ? ' seekable' : ''}" data-act="seek"><i id="m-fill" style="width:${((pos / s.dur) * 100).toFixed(2)}%"></i></div><span id="m-left">-${fmtDuration(s.dur - pos)}</span></div>` : ''}
       <div class="m-controls">
-        <button class="m-btn" data-act="media" data-cmd="prev" title="Previous"${s.canPrev ? '' : ' disabled'}>${ic('prev')}</button>
-        <button class="m-btn big" data-act="media" data-cmd="toggle" title="${s.status === 'playing' ? 'Pause' : 'Play'}">${ic(s.status === 'playing' ? 'pause' : 'play')}</button>
-        <button class="m-btn" data-act="media" data-cmd="next" title="Next"${s.canNext ? '' : ' disabled'}>${ic('next')}</button>
+        <button class="m-btn" data-act="media" data-cmd="prev" title="${tr('Previous')}"${s.canPrev ? '' : ' disabled'}>${ic('prev')}</button>
+        <button class="m-btn big" data-act="media" data-cmd="toggle" title="${s.status === 'playing' ? tr('Pause') : tr('Play')}">${ic(s.status === 'playing' ? 'pause' : 'play')}</button>
+        <button class="m-btn" data-act="media" data-cmd="next" title="${tr('Next')}"${s.canNext ? '' : ' disabled'}>${ic('next')}</button>
       </div>
     </div>
   </div>`;
@@ -590,15 +616,18 @@ function extractColor(key, dataUrl) {
 
 // ---------------------------------------------------------------- downloads
 
+// The browser hasn't named it yet
+const downloadName = (d) => (d.name === 'Preparing download...' ? tr('Preparing download...') : d.name);
+
 function renderDownloads() {
   const v = E.views.downloads;
   if (!v.dataset.ready) {
     v.innerHTML = `
       <div class="dl-head"><div class="dl-summary" id="dl-summary"></div>
-        <div class="actions"><button class="btn small ghost" data-act="dl-clear" id="dl-clear">Clear finished</button>
-        <button class="btn small" data-act="dl-folder">${ic('folder')}Open folder</button></div></div>
-      <form class="dl-add" id="dl-form" autocomplete="off">${ic('link')}<input id="dl-url" type="text" placeholder="Paste a link to download..." spellcheck="false" />
-        <button class="btn primary small" type="submit">Download ${ic('arrowDown')}</button></form>
+        <div class="actions"><button class="btn small ghost" data-act="dl-clear" id="dl-clear">${tr('Clear finished')}</button>
+        <button class="btn small" data-act="dl-folder">${ic('folder')}${tr('Open folder')}</button></div></div>
+      <form class="dl-add" id="dl-form" autocomplete="off">${ic('link')}<input id="dl-url" type="text" placeholder="${tr('Paste a link to download...')}" spellcheck="false" />
+        <button class="btn primary small" type="submit">${tr('Download')} ${ic('arrowDown')}</button></form>
       <div class="dl-error" id="dl-error" hidden></div>
       <div class="dl-list" id="dl-list"></div>`;
     v.dataset.ready = '1';
@@ -606,8 +635,8 @@ function renderDownloads() {
   }
   const act = activeDownloads();
   const summary = act.length
-    ? `<b>${act.length} downloading</b> · ${fmtSpeed(totalSpeed())}`
-    : S.downloads.length ? `${S.downloads.filter((d) => d.status === 'completed').length} finished` : 'Downloads';
+    ? `<b>${tr('{n} downloading', { n: act.length })}</b> · ${fmtSpeed(totalSpeed())}`
+    : S.downloads.length ? tr('{n} finished', { n: S.downloads.filter((d) => d.status === 'completed').length }) : tr('Downloads');
   $('#dl-summary').innerHTML = summary;
   $('#dl-clear').hidden = !S.downloads.some((d) => ['completed', 'failed', 'canceled'].includes(d.status));
   const err = $('#dl-error');
@@ -622,7 +651,7 @@ function dlButton(op, iconName, title) {
 
 function dlParts(d) {
   const p = d.size > 0 ? clamp(d.received / d.size, 0, 1) : null;
-  const sizeTxt = d.size > 0 ? `${fmtBytes(d.received)} of ${fmtBytes(d.size)}` : fmtBytes(d.received);
+  const sizeTxt = d.size > 0 ? tr('{a} of {b}', { a: fmtBytes(d.received), b: fmtBytes(d.size) }) : fmtBytes(d.received);
   let bar = '';
   let meta = '';
   let actions = '';
@@ -630,45 +659,45 @@ function dlParts(d) {
   switch (d.status) {
     case 'downloading':
       bar = p == null ? 'indeterminate' : '';
-      meta = [sizeTxt, d.speed > 0 ? fmtSpeed(d.speed) : null, d.eta != null && Number.isFinite(d.eta) ? `${fmtDuration(d.eta)} left` : null].filter(Boolean).join(' · ');
-      if (d.kind === 'browser') meta += ` <span class="tag">· in ${esc(d.browser || 'browser')}</span>`;
-      else if (d.connections > 1) meta += ` <span class="tag">· ${d.connections} connections</span>`;
-      actions = d.kind === 'direct' ? dlButton('pause', 'pause', 'Pause') + dlButton('cancel', 'x', 'Cancel') : '';
+      meta = [sizeTxt, d.speed > 0 ? fmtSpeed(d.speed) : null, d.eta != null && Number.isFinite(d.eta) ? tr('{time} left', { time: fmtDuration(d.eta) }) : null].filter(Boolean).join(' · ');
+      if (d.kind === 'browser') meta += ` <span class="tag">· ${tr('in {browser}', { browser: esc(d.browser || tr('browser')) })}</span>`;
+      else if (d.connections > 1) meta += ` <span class="tag">· ${tr('{n} connections', { n: d.connections })}</span>`;
+      actions = d.kind === 'direct' ? dlButton('pause', 'pause', tr('Pause')) + dlButton('cancel', 'x', tr('Cancel')) : '';
       break;
     case 'merging':
       bar = 'indeterminate';
-      meta = 'Finishing...';
+      meta = tr('Finishing...');
       break;
     case 'queued':
       bar = 'paused';
-      meta = 'Waiting for a free slot...';
-      actions = dlButton('cancel', 'x', 'Cancel');
+      meta = tr('Waiting for a free slot...');
+      actions = dlButton('cancel', 'x', tr('Cancel'));
       break;
     case 'paused':
       bar = 'paused';
-      meta = `Paused · ${sizeTxt}`;
-      actions = dlButton('resume', 'play', 'Resume') + dlButton('cancel', 'x', 'Cancel');
+      meta = `${tr('Paused')} · ${sizeTxt}`;
+      actions = dlButton('resume', 'play', tr('Resume')) + dlButton('cancel', 'x', tr('Cancel'));
       break;
     case 'stalled':
       bar = 'paused';
-      meta = `${sizeTxt} · paused in ${esc(d.browser || 'browser')}`;
+      meta = `${sizeTxt} · ${tr('paused in {browser}', { browser: esc(d.browser || tr('browser')) })}`;
       break;
     case 'failed':
       bar = 'failed';
-      meta = `<span class="err">${esc(d.error || 'Download failed')}</span>`;
-      actions = dlButton('retry', 'retry', 'Try again') + dlButton('remove', 'x', 'Remove');
+      meta = `<span class="err">${esc(d.error ? trError(d.error) : tr('Download failed'))}</span>`;
+      actions = dlButton('retry', 'retry', tr('Try again')) + dlButton('remove', 'x', tr('Remove'));
       break;
     case 'canceled':
       bar = 'failed';
       width = 0;
-      meta = 'Canceled';
-      actions = dlButton('retry', 'retry', 'Start again') + dlButton('remove', 'x', 'Remove');
+      meta = tr('Canceled');
+      actions = dlButton('retry', 'retry', tr('Start again')) + dlButton('remove', 'x', tr('Remove'));
       break;
     case 'completed':
       bar = 'done';
       width = 100;
-      meta = `${fmtBytes(d.size)} · Done${d.kind === 'browser' ? ` · ${esc(d.browser || 'browser')}` : ''}`;
-      actions = dlButton('open', 'external', 'Open') + dlButton('show', 'folder', 'Show in folder') + dlButton('remove', 'x', 'Remove from list');
+      meta = `${fmtBytes(d.size)} · ${tr('Done')}${d.kind === 'browser' ? ` · ${bdi(d.browser || tr('browser'))}` : ''}`;
+      actions = dlButton('open', 'external', tr('Open')) + dlButton('show', 'folder', tr('Show in folder')) + dlButton('remove', 'x', tr('Remove from list'));
       break;
     default:
       meta = esc(d.status);
@@ -682,7 +711,7 @@ function renderDownloadList() {
   if (!S.downloads.length) {
     if (list.dataset.empty !== '1') {
       list.dataset.empty = '1';
-      list.innerHTML = `<div class="empty" style="min-height:120px">${ic('download')}<b>No downloads yet</b><span>Paste a link above. Copy a file link anywhere and the island offers to download it. Downloads from Chrome, Edge and Firefox show up here too.</span></div>`;
+      list.innerHTML = `<div class="empty" style="min-height:120px">${ic('download')}<b>${tr('No downloads yet')}</b><span>${tr('Paste a link above. Copy a file link anywhere and the island offers to download it. Downloads from Chrome, Edge and Firefox show up here too.')}</span></div>`;
     }
     return;
   }
@@ -700,7 +729,7 @@ function renderDownloadList() {
       fresh.dataset.id = d.id;
       fresh.dataset.shape = shape;
       fresh.innerHTML = `<div class="ftile" style="--tile:${k.tile}">${esc(k.label)}</div>
-        <div class="dl-main"><div class="dl-name" title="${esc(d.name)}">${esc(d.name)}</div>
+        <div class="dl-main"><div class="dl-name"${auto()} title="${esc(d.name)}">${esc(downloadName(d))}</div>
         <div class="dl-bar ${parts.bar}"><i style="width:${parts.width.toFixed(1)}%"></i></div>
         <div class="dl-meta">${parts.meta}</div></div>
         <div class="dl-actions">${parts.actions}</div>`;
@@ -725,7 +754,7 @@ async function onDownloadSubmit(e) {
   const url = input.value.trim();
   if (!url) return;
   const r = await api.downloads.add(url);
-  ui.dlError = r.ok ? '' : r.error;
+  ui.dlError = r.ok ? '' : trError(r.error);
   if (r.ok) input.value = '';
   renderDownloads();
   setGeometry();
@@ -747,11 +776,11 @@ function renderPrayer() {
   const v = E.views.prayer;
   const p = S.prayer;
   if (!p) {
-    v.innerHTML = `<div class="empty">${ic('moon')}<b>Calculating prayer times...</b></div>`;
+    v.innerHTML = `<div class="empty">${ic('moon')}<b>${tr('Calculating prayer times...')}</b></div>`;
     return;
   }
   if (!cityChosen()) {
-    v.innerHTML = `<div class="empty">${ic('pin')}<b>Where are you?</b><span>Prayer times and the azan start once you choose your city.</span><button class="btn gold" data-act="choose-city">Choose your city</button></div>`;
+    v.innerHTML = `<div class="empty">${ic('pin')}<b>${tr('Where are you?')}</b><span>${tr('Prayer times and the azan start once you choose your city.')}</span><button class="btn gold" data-act="choose-city">${tr('Choose your city')}</button></div>`;
     return;
   }
   const now = Date.now();
@@ -764,12 +793,11 @@ function renderPrayer() {
     const off = x.azan && (!az.enabled || !az.prayers[x.key]) ? ic('bellOff') : '';
     return `<div class="${cls}"><span class="t">${fmtTime(x.time)}</span><span class="n" dir="rtl">${esc(x.name)}${off}</span></div>`;
   }).join('');
-  const loc = S.settings.location;
   v.innerHTML = `<div class="prayer">
     ${fast ? `<div class="p-fast" dir="rtl">${ic('moon')}<span class="f-name">${fast.name} بعد</span><div class="f-bar"><i id="f-bar"></i></div><b class="f-count" id="f-count" dir="ltr"></b></div>` : ''}
     <div>
       <div class="p-list">${rows}</div>
-      <div class="p-foot">${ic('pin')}<button data-act="tab" data-tab="settings" title="Change location">${esc(loc.name)} · ${esc(p.method.name)}</button></div>
+      <div class="p-foot">${ic('pin')}<button data-act="tab" data-tab="settings" title="${tr('Change location')}">${esc(cityName())} · ${esc(isAr() ? p.method.ar : p.method.name)}</button></div>
     </div>
     <div class="p-card">
       <div class="crescent"><svg viewBox="0 0 100 100"><path fill="currentColor" d="M64 8a44 44 0 1 0 0 84a36 36 0 1 1 0-84z"/></svg></div>
@@ -779,7 +807,7 @@ function renderPrayer() {
       <div class="at">${np.tomorrow ? 'غدًا' : 'اليوم'} <span dir="ltr">${fmtTime(np.time)}</span></div>
       <div class="bottom">
         <div class="hijri">${p.hijri ? esc(p.hijri.text) : ''}</div>
-        <button class="bell-pill${az.enabled ? '' : ' off'}" data-act="toggle-azan" title="Azan alerts on/off">${ic(az.enabled ? 'bell' : 'bellOff')}التنبيهات</button>
+        <button class="bell-pill${az.enabled ? '' : ' off'}" data-act="toggle-azan" title="${tr('Azan alerts on/off')}">${ic(az.enabled ? 'bell' : 'bellOff')}التنبيهات</button>
       </div>
     </div>
   </div>`;
@@ -848,24 +876,24 @@ function renderAzkar() {
       <div class="z-top">
         <span class="badge small">${ic(badgeIcon)}${badge}</span>
         <div style="display:flex;gap:4px">
-          <button class="btn small ghost" data-act="z-next">${ic('refresh')}Another</button>
-          <button class="btn small gold" data-act="z-popup" title="Show it as a pop-up">${ic('sparkle')}Pop up</button>
+          <button class="btn small ghost" data-act="z-next">${ic('refresh')}${tr('Another')}</button>
+          <button class="btn small gold" data-act="z-popup" title="${tr('Show it as a pop-up')}">${ic('sparkle')}${tr('Pop up')}</button>
         </div>
       </div>
       <div class="z-text" style="font-size:${size}px">${item ? (item.type === 'ayah' ? ayahHtml(item) : esc(item.text)) : ''}</div>
       <div class="z-ref">${reminderRef(item)}</div>
     </div>
     <div class="tasbih">
-      <button class="t-ring" data-act="tasbih" title="Tap to count">
+      <button class="t-ring" data-act="tasbih" title="${tr('Tap to count')}">
         <svg viewBox="0 0 124 124"><circle class="track" cx="62" cy="62" r="${r}"/><circle class="fill" id="t-fill" cx="62" cy="62" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - t.count / target)).toFixed(2)}"/></svg>
-        <div class="t-inner"><div class="t-count" id="t-count">${t.count}</div><div class="t-of">of ${target}</div></div>
+        <div class="t-inner"><div class="t-count" id="t-count">${t.count}</div><div class="t-of">${tr('of {n}', { n: target })}</div></div>
       </button>
       <div class="t-label">${label}</div>
-      <button class="t-reset" data-act="tasbih-reset">Reset</button>
+      <button class="t-reset" data-act="tasbih-reset">${tr('Reset')}</button>
     </div>
     <div class="z-foot">
-      <div class="left">${switchHtml('azkar.enabled')}<span>Pop up every</span>${segHtml('azkar.intervalMinutes', [[1, '1m'], [5, '5m'], [15, '15m'], [30, '30m'], [60, '1h']])}</div>
-      <button class="btn small ghost" data-act="z-snooze">${ic('bellOff')}Pause for 1 hour</button>
+      <div class="left">${switchHtml('azkar.enabled')}<span>${tr('Pop up every')}</span>${segHtml('azkar.intervalMinutes', [[1, mins(1)], [5, mins(5)], [15, mins(15)], [30, mins(30)], [60, tr('1h')]])}</div>
+      <button class="btn small ghost" data-act="z-snooze">${ic('bellOff')}${tr('Pause for 1 hour')}</button>
     </div>
   </div>`;
 }
@@ -899,15 +927,20 @@ function segHtml(p, options) {
 }
 
 const FORMATS = {
-  days: (v) => (v === 0 ? 'None' : `${v > 0 ? '+' : ''}${v} day${Math.abs(v) === 1 ? '' : 's'}`),
-  min: (v) => `${v > 0 ? '+' : ''}${v} min`,
+  days: (v) => {
+    if (v === 0) return tr('None');
+    const n = Math.abs(v);
+    if (isAr()) return `${v > 0 ? '+' : '−'} ${n === 1 ? 'يوم' : n === 2 ? 'يومان' : `${n} أيام`}`;
+    return `${v > 0 ? '+' : ''}${v} day${n === 1 ? '' : 's'}`;
+  },
+  min: (v) => tr('{n} min', { n: `${v > 0 ? '+' : ''}${v}` }),
   plain: (v) => String(v),
 };
 
 function stepperHtml(p, min, max, fmt = 'plain') {
-  return `<div class="stepper"><button data-act="step" data-path="${p}" data-delta="-1" data-min="${min}" data-max="${max}" title="Less">${ic('minus')}</button>`
+  return `<div class="stepper"><button data-act="step" data-path="${p}" data-delta="-1" data-min="${min}" data-max="${max}" title="${tr('Less')}">${ic('minus')}</button>`
     + `<output data-path="${p}" data-fmt="${fmt}">${FORMATS[fmt](getPath(S.settings, p))}</output>`
-    + `<button data-act="step" data-path="${p}" data-delta="1" data-min="${min}" data-max="${max}" title="More">${ic('plus')}</button></div>`;
+    + `<button data-act="step" data-path="${p}" data-delta="1" data-min="${min}" data-max="${max}" title="${tr('More')}">${ic('plus')}</button></div>`;
 }
 
 function chipHtml(p, label, ar = false) {
@@ -943,116 +976,123 @@ function renderSettings(force = false) {
   const s = S.settings;
   const scroller = v.querySelector('.settings');
   const scroll = scroller ? scroller.scrollTop : 0;
-  const method = (S.meta.methods.find((m) => m.id === s.prayer.method) || {}).name || s.prayer.method;
-  const voices = S.meta.voices.map((x) => [x.id, x.label.replace(' (short)', '')]);
+  const found = S.meta.methods.find((m) => m.id === s.prayer.method);
+  const method = found ? (isAr() ? found.ar : found.name) : s.prayer.method;
+  const voices = S.meta.voices.map((x, i) => [x.id, tr('Voice {n}', { n: i + 1 })]);
   const fileName = (f) => (f ? f.split(/[\\/]/).pop() : '');
   const NAMES = S.meta.names.ar;
 
-  const location = section('Location & prayer times', 'pin', [
-    row('City', `${s.location.ar ? `<bdi>${esc(s.location.ar)}</bdi> · ` : ''}<span dir="ltr">${s.location.lat.toFixed(4)}, ${s.location.lon.toFixed(4)}</span>`,
-      `<button class="select-btn" data-act="sheet" data-sheet="city"><span>${esc(s.location.name)}</span>${ic('chevronDown')}</button>
-       <button class="btn small" data-act="detect-location" id="detect-btn">${ic('locate')}Detect</button>`),
-    s.location.cityId === 'custom' ? row('Coordinates', 'Latitude and longitude in degrees',
+  const language = section('Language · اللغة', 'globe', row('Language · اللغة', tr('Automatic uses the language of Windows'),
+    segHtml('general.language', [['auto', tr('Automatic')], ['en', 'English'], ['ar', 'العربية']])));
+
+  const location = section(tr('Location & prayer times'), 'pin', [
+    row(tr('City'), `${s.location.ar && !isAr() ? `<bdi>${esc(s.location.ar)}</bdi> · ` : ''}<span dir="ltr">${s.location.lat.toFixed(4)}, ${s.location.lon.toFixed(4)}</span>`,
+      `<button class="select-btn" data-act="sheet" data-sheet="city"><span>${esc(cityName())}</span>${ic('chevronDown')}</button>
+       <button class="btn small" data-act="detect-location" id="detect-btn">${ic('locate')}${tr('Detect')}</button>`),
+    s.location.cityId === 'custom' ? row(tr('Coordinates'), tr('Latitude and longitude in degrees'),
       `<input class="text-in" type="text" data-coord="lat" value="${s.location.lat}" /><input class="text-in" type="text" data-coord="lon" value="${s.location.lon}" />`) : '',
-    row('Calculation method', 'Picked automatically from your city; change it if your mosque differs',
+    row(tr('Calculation method'), tr('Picked automatically from your city; change it if your mosque differs'),
       `<button class="select-btn" data-act="sheet" data-sheet="method"><span>${esc(method)}</span>${ic('chevronDown')}</button>`),
-    row('Asr time', 'Hanafi starts Asr later', segHtml('prayer.asr', [['Standard', 'Standard'], ['Hanafi', 'Hanafi']])),
-    row('Hijri date', 'Shift it if your country sighted the moon a day earlier or later', stepperHtml('prayer.hijriOffset', -3, 3, 'days')),
-    row('Time format', '', segHtml('general.timeFormat', [['12h', '12-hour'], ['24h', '24-hour']])),
-    row('Fine-tune times', 'Add or remove minutes to match your local mosque', `<button class="btn small" data-act="toggle-adjust">${ui.showAdjust ? 'Hide' : 'Adjust'}</button>`),
+    row(tr('Asr time'), tr('Hanafi starts Asr later'), segHtml('prayer.asr', [['Standard', tr('Standard')], ['Hanafi', tr('Hanafi')]])),
+    row(tr('Hijri date'), tr('Shift it if your country sighted the moon a day earlier or later'), stepperHtml('prayer.hijriOffset', -3, 3, 'days')),
+    row(tr('Time format'), '', segHtml('general.timeFormat', [['12h', tr('12-hour')], ['24h', tr('24-hour')]])),
+    row(tr('Fine-tune times'), tr('Add or remove minutes to match your local mosque'), `<button class="btn small" data-act="toggle-adjust">${ui.showAdjust ? tr('Hide') : tr('Adjust')}</button>`),
     ui.showAdjust ? `<div class="adjust-grid">${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => `<div class="cell"><span class="ar">${NAMES[k]}</span>${stepperHtml(`prayer.adjust.${k}`, -30, 30, 'min')}</div>`).join('')}</div>` : '',
   ].join(''));
 
-  const azan = section('Azan', 'bell', [
-    row('Azan alerts', 'Play the azan and show it on the island at prayer time', switchHtml('azan.enabled')),
-    row('Voice', s.azan.voice === 'custom' ? esc(fileName(s.azan.customFile)) : 'Choose a recording, or your own file',
-      `${segHtml('azan.voice', [...voices, ['custom', 'My file...']])}<button class="icon-btn" data-act="preview" data-kind="main" title="Listen">${ic(ui.preview && ui.preview.kind === 'main' ? 'stop' : 'play')}</button>`),
-    row('Fajr voice', s.azan.fajrVoice === 'custom' ? esc(fileName(s.azan.fajrCustomFile)) : 'Many people prefer a different azan for Fajr',
-      `${segHtml('azan.fajrVoice', [['same', 'Same'], ...voices, ['custom', 'My file...']])}<button class="icon-btn" data-act="preview" data-kind="fajr" title="Listen">${ic(ui.preview && ui.preview.kind === 'fajr' ? 'stop' : 'play')}</button>`),
-    row('Length', 'Short plays the first 30 seconds', segHtml('azan.mode', [['full', 'Full'], ['short', 'Short'], ['tone', 'Chime'], ['silent', 'Silent']])),
-    row('Volume', '', rangeHtml('azan.volume', 0, 1, 0.05)),
-    row('Heads-up before azan', 'A reminder and countdown before each prayer', segHtml('azan.preAlertMinutes', [[0, 'Off'], [5, '5m'], [10, '10m'], [15, '15m'], [20, '20m'], [30, '30m']])),
-    row('Prayers', 'Turn the azan on or off per prayer', `<div class="chips">${['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => chipHtml(`azan.prayers.${k}`, NAMES[k], true)).join('')}</div>`),
-    row('Pause music at azan', 'Pauses Spotify, YouTube and other media apps', switchHtml('azan.pauseMedia')),
-    row('Mute other apps too', 'For apps that cannot be paused (games, some players); unmuted when the azan ends', switchHtml('azan.muteOthers')),
-    row('Resume music afterwards', 'Off by default, so you can go and pray', switchHtml('azan.resumeAfter')),
-    row('Dua after azan', 'Shows the dua after the azan finishes', switchHtml('azan.duaAfter')),
-    row('Try it', 'Plays the azan now with these settings', `<button class="btn small gold" data-act="test-azan">${ic('play')}Test azan</button>`),
+  const azan = section(tr('Azan'), 'bell', [
+    row(tr('Azan alerts'), tr('Play the azan and show it on the island at prayer time'), switchHtml('azan.enabled')),
+    row(tr('Voice'), s.azan.voice === 'custom' ? bdi(fileName(s.azan.customFile)) : tr('Choose a recording, or your own file'),
+      `${segHtml('azan.voice', [...voices, ['custom', tr('My file...')]])}<button class="icon-btn" data-act="preview" data-kind="main" title="${tr('Listen')}">${ic(ui.preview && ui.preview.kind === 'main' ? 'stop' : 'play')}</button>`),
+    row(tr('Fajr voice'), s.azan.fajrVoice === 'custom' ? bdi(fileName(s.azan.fajrCustomFile)) : tr('Many people prefer a different azan for Fajr'),
+      `${segHtml('azan.fajrVoice', [['same', tr('Same')], ...voices, ['custom', tr('My file...')]])}<button class="icon-btn" data-act="preview" data-kind="fajr" title="${tr('Listen')}">${ic(ui.preview && ui.preview.kind === 'fajr' ? 'stop' : 'play')}</button>`),
+    row(tr('Length'), tr('Short plays the first 30 seconds'), segHtml('azan.mode', [['full', tr('Full')], ['short', tr('Short')], ['tone', tr('Chime')], ['silent', tr('Silent')]])),
+    row(tr('Volume'), '', rangeHtml('azan.volume', 0, 1, 0.05)),
+    row(tr('Heads-up before azan'), tr('A reminder and countdown before each prayer'), segHtml('azan.preAlertMinutes', [[0, tr('Off')], [5, mins(5)], [10, mins(10)], [15, mins(15)], [20, mins(20)], [30, mins(30)]])),
+    row(tr('Prayers'), tr('Turn the azan on or off per prayer'), `<div class="chips">${['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => chipHtml(`azan.prayers.${k}`, NAMES[k], true)).join('')}</div>`),
+    row(tr('Pause music at azan'), tr('Pauses Spotify, YouTube and other media apps'), switchHtml('azan.pauseMedia')),
+    row(tr('Mute other apps too'), tr('For apps that cannot be paused (games, some players); unmuted when the azan ends'), switchHtml('azan.muteOthers')),
+    row(tr('Resume music afterwards'), tr('Off by default, so you can go and pray'), switchHtml('azan.resumeAfter')),
+    row(tr('Dua after azan'), tr('Shows the dua after the azan finishes'), switchHtml('azan.duaAfter')),
+    row(tr('Try it'), tr('Plays the azan now with these settings'), `<button class="btn small gold" data-act="test-azan">${ic('play')}${tr('Test azan')}</button>`),
   ].join(''));
 
   const start = S.prayer && S.prayer.ramadanStart;
-  const ramadan = section('Ramadan', 'moon', [
-    row('Ramadan mode', 'Counts down to iftar and to the end of suhoor. It turns on by itself in Ramadan', switchHtml('ramadan.enabled')),
-    row('Countdown all day', 'On the closed island. When off, it shows once Maghrib or Fajr is the next prayer', switchHtml('ramadan.allDay')),
-    row('Suhoor reminder', 'A pop-up before Fajr, when suhoor ends', segHtml('ramadan.suhoorMinutes', [[0, 'Off'], [30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h']])),
-  ].join(''), start ? `In Hilal's calendar, Ramadan ${start <= Date.now() ? 'started' : 'starts'} on ${LONG_DATE_FMT.format(start)}. If your country starts a day earlier or later, change <b>Hijri date</b> above.` : '');
+  const longDate = (ms) => fmtDate(ms, { weekday: 'long', month: 'long', day: 'numeric' });
+  const ramadan = section(tr('Ramadan'), 'moon', [
+    row(tr('Ramadan mode'), tr('Counts down to iftar and to the end of suhoor. It turns on by itself in Ramadan'), switchHtml('ramadan.enabled')),
+    row(tr('Countdown all day'), tr('On the closed island. When off, it shows once Maghrib or Fajr is the next prayer'), switchHtml('ramadan.allDay')),
+    row(tr('Suhoor reminder'), tr('A pop-up before Fajr, when suhoor ends'), segHtml('ramadan.suhoorMinutes', [[0, tr('Off')], [30, mins(30)], [45, mins(45)], [60, tr('1h')], [90, tr('1.5h')]])),
+  ].join(''), !start ? ''
+    : start <= Date.now() ? tr("In Hilal's calendar, Ramadan started on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.", { date: longDate(start) })
+      : tr("In Hilal's calendar, Ramadan starts on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.", { date: longDate(start) }));
 
-  const azkar = section('Ayat & azkar', 'book', [
-    row('Pop-up reminders', 'A verse, dhikr or dua appears on the island now and then', switchHtml('azkar.enabled')),
-    row('Every', '', segHtml('azkar.intervalMinutes', [[1, '1m'], [2, '2m'], [5, '5m'], [10, '10m'], [15, '15m'], [30, '30m'], [60, '1h']])),
-    row('Stays on screen for', 'Hover over it to keep it open while you read', segHtml('azkar.durationSeconds', [[10, '10s'], [15, '15s'], [20, '20s'], [30, '30s'], [45, '45s'], [60, '60s']])),
-    row('Show', '', `<div class="chips">${chipHtml('azkar.ayah', 'آيات', true)}${chipHtml('azkar.dhikr', 'أذكار', true)}${chipHtml('azkar.dua', 'أدعية', true)}</div>`),
-    row('Quiet in fullscreen', 'No pop-ups while you watch or play in fullscreen', switchHtml('azkar.quietInFullscreen')),
-    row('Show one now', '', `<button class="btn small gold" data-act="z-popup">${ic('sparkle')}Show</button>`),
-  ].join(''), 'Quran text: Tanzil Uthmani (verbatim). Azkar from the authentic Sunnah collections.');
+  const azkar = section(tr('Ayat & azkar'), 'book', [
+    row(tr('Pop-up reminders'), tr('A verse, dhikr or dua appears on the island now and then'), switchHtml('azkar.enabled')),
+    row(tr('Every'), '', segHtml('azkar.intervalMinutes', [[1, mins(1)], [2, mins(2)], [5, mins(5)], [10, mins(10)], [15, mins(15)], [30, mins(30)], [60, tr('1h')]])),
+    row(tr('Stays on screen for'), tr('Hover over it to keep it open while you read'), segHtml('azkar.durationSeconds', [[10, secs(10)], [15, secs(15)], [20, secs(20)], [30, secs(30)], [45, secs(45)], [60, secs(60)]])),
+    row(tr('Show'), '', `<div class="chips">${chipHtml('azkar.ayah', 'آيات', true)}${chipHtml('azkar.dhikr', 'أذكار', true)}${chipHtml('azkar.dua', 'أدعية', true)}</div>`),
+    row(tr('Quiet in fullscreen'), tr('No pop-ups while you watch or play in fullscreen'), switchHtml('azkar.quietInFullscreen')),
+    row(tr('Show one now'), '', `<button class="btn small gold" data-act="z-popup">${ic('sparkle')}${tr('Show')}</button>`),
+  ].join(''), tr('Quran text: Tanzil Uthmani (verbatim). Azkar from the authentic Sunnah collections.'));
 
-  const downloads = section('Downloads', 'download', [
-    row('Save to', `<span class="path" title="${esc(s.downloads.folder)}">${esc(s.downloads.folder)}</span>`, `<button class="btn small" data-act="pick-folder">${ic('folder')}Change</button>`),
-    row('Connections per file', 'More connections are usually faster', stepperHtml('downloads.connections', 1, 16)),
-    row('Downloads at once', '', stepperHtml('downloads.maxActive', 1, 6)),
-    row('Show browser downloads', 'Chrome, Edge and Firefox downloads appear on the island', switchHtml('downloads.watchBrowser')),
-    row('Offer to download copied links', 'Copy a link to a file and the island asks to download it', switchHtml('downloads.clipboard')),
+  const downloads = section(tr('Downloads'), 'download', [
+    row(tr('Save to'), `<span class="path" title="${esc(s.downloads.folder)}">${esc(s.downloads.folder)}</span>`, `<button class="btn small" data-act="pick-folder">${ic('folder')}${tr('Change')}</button>`),
+    row(tr('Connections per file'), tr('More connections are usually faster'), stepperHtml('downloads.connections', 1, 16)),
+    row(tr('Downloads at once'), '', stepperHtml('downloads.maxActive', 1, 6)),
+    row(tr('Show browser downloads'), tr('Chrome, Edge and Firefox downloads appear on the island'), switchHtml('downloads.watchBrowser')),
+    row(tr('Offer to download copied links'), tr('Copy a link to a file and the island asks to download it'), switchHtml('downloads.clipboard')),
   ].join(''));
 
-  const sound = section('Sound & display', 'volume', [
-    row('Volume pop-up', 'The island shows the volume when you press the volume keys, instead of the Windows pop-up', switchHtml('general.volumeHud')),
-    row('Scroll to change the volume', 'Scroll on the island; hold Shift to change the screen brightness', switchHtml('general.scrollVolume')),
+  const sound = section(tr('Sound & display'), 'volume', [
+    row(tr('Volume pop-up'), tr('The island shows the volume when you press the volume keys, instead of the Windows pop-up'), switchHtml('general.volumeHud')),
+    row(tr('Scroll to change the volume'), tr('Scroll on the island; hold Shift to change the screen brightness'), switchHtml('general.scrollVolume')),
   ].join(''));
 
   const fps = S.fps || {};
-  const keyboard = section('Keyboard', 'keyboard', [
-    row('Typing language', 'A short pop-up when you switch language, like Arabic and English', switchHtml('keyboard.language')),
-    row('Caps Lock', 'A short pop-up when Caps Lock turns on or off', switchHtml('keyboard.capsLock')),
+  const keyboard = section(tr('Keyboard'), 'keyboard', [
+    row(tr('Typing language'), tr('A short pop-up when you switch language, like Arabic and English'), switchHtml('keyboard.language')),
+    row(tr('Caps Lock'), tr('A short pop-up when Caps Lock turns on or off'), switchHtml('keyboard.capsLock')),
   ].join(''));
 
   const mic = S.mic || {};
-  const microphone = section('Microphone', 'mic', [
-    row('Mute shortcut', typeof shortcutHelp === 'function' ? shortcutHelp(mic) : '', typeof shortcutControlHtml === 'function' ? shortcutControlHtml() : ''),
-    row('Microphone', mic.ok ? esc(mic.device || 'Default microphone') : 'No microphone found',
-      mic.ok ? `<button class="btn small${mic.muted ? ' danger' : ''}" data-act="mic-toggle">${ic(mic.muted ? 'micOff' : 'mic')}${mic.muted ? 'Unmute' : 'Mute'}</button>` : ''),
-    row('Sound when it changes', 'A short tone for muted and unmuted', switchHtml('mic.sound')),
-    row('Show over games while muted', 'A small red mic in the corner of fullscreen games', switchHtml('mic.overlay')),
+  const microphone = section(tr('Microphone'), 'mic', [
+    row(tr('Mute shortcut'), typeof shortcutHelp === 'function' ? shortcutHelp(mic) : '', typeof shortcutControlHtml === 'function' ? shortcutControlHtml() : ''),
+    row(tr('Microphone'), mic.ok ? bdi(mic.device || tr('Default microphone')) : tr('No microphone found'),
+      mic.ok ? `<button class="btn small${mic.muted ? ' danger' : ''}" data-act="mic-toggle">${ic(mic.muted ? 'micOff' : 'mic')}${mic.muted ? tr('Unmute') : tr('Mute')}</button>` : ''),
+    row(tr('Sound when it changes'), tr('A short tone for muted and unmuted'), switchHtml('mic.sound')),
+    row(tr('Show over games while muted'), tr('A small red mic in the corner of fullscreen games'), switchHtml('mic.overlay')),
   ].join(''));
 
-  const bluetooth = section('Bluetooth devices', 'bluetooth', [
-    row('Show when a device connects', 'Your headphones or controller and their battery, for a few seconds', switchHtml('devices.connectPopup')),
-    row('Warn when a battery is low', 'Once at 20% and again at 10%', switchHtml('devices.lowBattery')),
+  const bluetooth = section(tr('Bluetooth devices'), 'bluetooth', [
+    row(tr('Show when a device connects'), tr('Your headphones or controller and their battery, for a few seconds'), switchHtml('devices.connectPopup')),
+    row(tr('Warn when a battery is low'), tr('Once at 20% and again at 10%'), switchHtml('devices.lowBattery')),
   ].join(''));
 
-  const system = section('System', 'activity', [
-    row('Show on the island', 'CPU use and GPU temperature (or memory) next to what the island shows', switchHtml('system.islandReadout')),
+  const system = section(tr('System'), 'activity', [
+    row(tr('Show on the island'), tr('CPU use and GPU temperature (or memory) next to what the island shows'), switchHtml('system.islandReadout')),
     fps.available === true
-      ? row('FPS in games', 'Where the FPS shows while a fullscreen game is in front: a corner, or inside the island', segHtml('system.fpsInGames', [['off', 'Off'], ['island', 'In the island'], ['top-left', 'Top left'], ['top-right', 'Top right']]))
-      : row('FPS counter', typeof fpsHelp === 'function' ? fpsHelp(fps) : '', fps.requested && fps.reason === 'permission' ? '' : '<button class="btn small" data-act="fps-allow">Allow</button>'),
+      ? row(tr('FPS in games'), tr('Where the FPS shows while a fullscreen game is in front: a corner, or inside the island'), segHtml('system.fpsInGames', [['off', tr('Off')], ['island', tr('In the island')], ['top-left', tr('Top left')], ['top-right', tr('Top right')]]))
+      : row(tr('FPS counter'), typeof fpsHelp === 'function' ? fpsHelp(fps) : '', fps.requested && fps.reason === 'permission' ? '' : `<button class="btn small" data-act="fps-allow">${tr('Allow')}</button>`),
   ].join(''));
 
-  const general = section('General', 'settings', [
+  const general = section(tr('General'), 'settings', [
     S.meta.store
-      ? row('Start with Windows', 'Turn it on or off in Task Manager → Startup apps', '')
-      : row('Start with Windows', '', switchHtml('general.launchAtStartup')),
-    row('Hide in fullscreen apps', 'Gets out of the way of games and videos (the azan still shows)', switchHtml('general.hideInFullscreen')),
-    row('Position', s.general.lockPosition ? 'Locked. Turn off Lock position to move it' : 'Drag the island up or down, or set it here',
-      `${rangeHtml('general.islandOffset', 0, Math.max(40, (window.screen.availHeight || 1040) - 540), 1).replace('<input', s.general.lockPosition ? '<input disabled' : '<input')}<button class="btn small" data-act="reset-position"${s.general.islandOffset && !s.general.lockPosition ? '' : ' disabled'}>Reset</button>`),
-    row('Lock position', 'Keeps the island where it is, so it can\'t be dragged by accident', switchHtml('general.lockPosition')),
-    row('Hide the island', 'Bring it back from the tray icon', `<button class="btn small" data-act="hide-island">${ic('eyeOff')}Hide</button>`),
-    ...(S.meta.store ? [row('Updates', 'The Microsoft Store keeps Hilal up to date', '')] : [
-      row('Updates', updateText(), updateButton()),
-      row('Check for updates automatically', 'Once a day, Hilal asks GitHub if there is a new version (nothing else is sent)', switchHtml('general.checkUpdates')),
+      ? row(tr('Start with Windows'), tr('Turn it on or off in Task Manager → Startup apps'), '')
+      : row(tr('Start with Windows'), '', switchHtml('general.launchAtStartup')),
+    row(tr('Hide in fullscreen apps'), tr('Gets out of the way of games and videos (the azan still shows)'), switchHtml('general.hideInFullscreen')),
+    row(tr('Position'), s.general.lockPosition ? tr('Locked. Turn off Lock position to move it') : tr('Drag the island up or down, or set it here'),
+      `${rangeHtml('general.islandOffset', 0, Math.max(40, (window.screen.availHeight || 1040) - 540), 1).replace('<input', s.general.lockPosition ? '<input disabled' : '<input')}<button class="btn small" data-act="reset-position"${s.general.islandOffset && !s.general.lockPosition ? '' : ' disabled'}>${tr('Reset')}</button>`),
+    row(tr('Lock position'), tr("Keeps the island where it is, so it can't be dragged by accident"), switchHtml('general.lockPosition')),
+    row(tr('Hide the island'), tr('Bring it back from the tray icon'), `<button class="btn small" data-act="hide-island">${ic('eyeOff')}${tr('Hide')}</button>`),
+    ...(S.meta.store ? [row(tr('Updates'), tr('The Microsoft Store keeps Hilal up to date'), '')] : [
+      row(tr('Updates'), updateText(), updateButton()),
+      row(tr('Check for updates automatically'), tr('Once a day, Hilal asks GitHub if there is a new version (nothing else is sent)'), switchHtml('general.checkUpdates')),
     ]),
-    row('Quit', `Hilal ${esc(S.meta.version)}`, `<button class="btn small danger" data-act="quit">${ic('power')}Quit</button>`),
+    row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${language}${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1082,20 +1122,28 @@ function sheetHtml() {
   const sh = ui.sheet;
   if (sh.id === 'city') {
     const first = !cityChosen();
-    const note = sh.error || (first ? 'Prayer times and the azan start once you choose.' : '');
-    return `<div class="sheet"><div class="sheet-head"><b>${first ? 'Choose your city' : 'City'}</b><label class="search">${ic('search')}<input type="text" id="sheet-q" placeholder="Search cities (English or Arabic)" spellcheck="false" /></label>
-      ${first ? `<button class="btn small" data-act="detect-location">${ic('locate')}Detect</button>` : ''}
-      <button class="icon-btn" data-act="sheet-close" title="Close">${ic('x')}</button></div>${note ? `<div class="sheet-note${sh.error ? ' bad' : ''}">${esc(note)}</div>` : ''}<div class="sheet-list" id="sheet-list">${cityOptions(sh.query)}</div></div>`;
+    const note = sh.error || (first ? tr('Prayer times and the azan start once you choose.') : '');
+    return `<div class="sheet"><div class="sheet-head"><b>${first ? tr('Choose your city') : tr('City')}</b><label class="search">${ic('search')}<input type="text" id="sheet-q" placeholder="${tr('Search cities (English or Arabic)')}" spellcheck="false" /></label>
+      ${first ? `<button class="btn small" data-act="detect-location">${ic('locate')}${tr('Detect')}</button>` : ''}
+      <button class="icon-btn" data-act="sheet-close" title="${tr('Close')}">${ic('x')}</button></div>${note ? `<div class="sheet-note${sh.error ? ' bad' : ''}">${esc(note)}</div>` : ''}<div class="sheet-list" id="sheet-list">${cityOptions(sh.query)}</div></div>`;
   }
-  const opts = S.meta.methods.map((m) => `<button class="opt${m.id === S.settings.prayer.method ? ' on' : ''}" data-act="pick-method" data-id="${m.id}"><span>${esc(m.name)}</span><span class="ar">${esc(m.ar)}</span></button>`).join('');
-  return `<div class="sheet"><div class="sheet-head"><b>Calculation method</b><span style="flex:1"></span><button class="icon-btn" data-act="sheet-close" title="Close">${ic('x')}</button></div><div class="sheet-list">${opts}</div></div>`;
+  const opts = S.meta.methods.map((m) => `<button class="opt${m.id === S.settings.prayer.method ? ' on' : ''}" data-act="pick-method" data-id="${m.id}">${namePair(m, '')}</button>`).join('');
+  return `<div class="sheet"><div class="sheet-head"><b>${tr('Calculation method')}</b><span style="flex:1"></span><button class="icon-btn" data-act="sheet-close" title="${tr('Close')}">${ic('x')}</button></div><div class="sheet-list">${opts}</div></div>`;
 }
+
+// A city or method in both languages, yours first
+const namePair = (x, after) => (isAr()
+  ? `<span>${esc(x.ar)}${after}</span><span class="en" dir="ltr">${esc(x.name)}</span>`
+  : `<span>${esc(x.name)}${after}</span><span class="ar">${esc(x.ar)}</span>`);
+
+// "القاهره" and "الاسكندرية" find القاهرة and الإسكندرية too
+const plainAr = (s) => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 
 function cityOptions(query = '') {
   const q = query.trim().toLowerCase();
-  const list = S.meta.cities.filter((c) => !q || c.name.toLowerCase().includes(q) || c.ar.includes(q) || c.country.toLowerCase() === q);
-  if (!list.length) return '<div class="empty" style="min-height:120px"><span>No city found. Use Detect, or pick a nearby city and fine-tune the times.</span></div>';
-  return list.map((c) => `<button class="opt${c.id === S.settings.location.cityId ? ' on' : ''}" data-act="pick-city" data-id="${c.id}"><span>${esc(c.name)} <small>${c.country}</small></span><span class="ar">${esc(c.ar)}</span></button>`).join('');
+  const list = S.meta.cities.filter((c) => !q || c.name.toLowerCase().includes(q) || plainAr(c.ar).includes(plainAr(q)) || c.country.toLowerCase() === q);
+  if (!list.length) return `<div class="empty" style="min-height:120px"><span>${tr('No city found. Use Detect, or pick a nearby city and fine-tune the times.')}</span></div>`;
+  return list.map((c) => `<button class="opt${c.id === S.settings.location.cityId ? ' on' : ''}" data-act="pick-city" data-id="${c.id}">${namePair(c, ` <small>${c.country}</small>`)}</button>`).join('');
 }
 
 // ================================================================ reminder (ayah / dhikr)
@@ -1111,7 +1159,7 @@ function showReminder(item) {
   E.reminder.style.setProperty('--dur', `${item.durationSeconds || 15}s`);
   E.reminder.innerHTML = `
     <div class="r-top">
-      <button class="r-close" data-act="dismiss" title="Close">${ic('x')}</button>
+      <button class="r-close" data-act="dismiss" title="${tr('Close')}">${ic('x')}</button>
       <span class="badge">${ic(badgeIcon)}${badge}</span>
     </div>
     <div class="r-text" style="--rsize:${size}px">${text}</div>
@@ -1130,7 +1178,7 @@ function showToast(t) {
   E.toast.style.setProperty('--dur', `${t.duration || 7}s`);
   E.toast.innerHTML = `<div class="toast"${t.rtl ? ' dir="rtl"' : ''}>
       <div class="t-icon ${t.tone || ''}">${ic(t.icon || 'bell')}</div>
-      <div class="t-body"><div class="t-title${t.rtl ? ' ar' : ''}">${esc(t.title)}</div>${t.text ? `<div class="t-text${t.rtl ? ' ar' : ''}${t.wrap ? ' wrap' : ''}">${esc(t.text)}</div>` : ''}</div>
+      <div class="t-body"><div class="t-title${t.rtl ? ' ar' : ''}">${esc(t.title)}</div>${t.text ? `<div class="t-text${t.rtl ? ' ar' : ''}${t.wrap ? ' wrap' : ''}"${t.isName ? auto() : ''}>${esc(t.text)}</div>` : ''}</div>
       ${t.countdownTo ? `<div class="t-big" dir="ltr" id="t-countdown">${fmtCountdown(t.countdownTo - Date.now())}</div>` : ''}
       <div class="t-actions">${(t.actions || []).map((a, i) => (a.label
         ? `<button class="btn small${a.primary ? ' primary' : ''}" data-act="toast" data-i="${i}">${a.icon ? ic(a.icon) : ''}${esc(a.label)}</button>`
@@ -1146,18 +1194,21 @@ function showToast(t) {
 function downloadDoneToast(item) {
   const actions = [];
   if (item.path) {
-    actions.push({ label: 'Open', primary: true, run: () => api.downloads.action(item.id, 'open') });
-    actions.push({ icon: 'folder', title: 'Show in folder', run: () => api.downloads.action(item.id, 'show') });
+    actions.push({ label: tr('Open'), primary: true, run: () => api.downloads.action(item.id, 'open') });
+    actions.push({ icon: 'folder', title: tr('Show in folder'), run: () => api.downloads.action(item.id, 'show') });
   }
-  return { icon: 'check', tone: 'ok', title: 'Download complete', text: item.name, duration: 8, actions, tab: 'downloads' };
+  return { icon: 'check', tone: 'ok', title: tr('Download complete'), text: item.name, isName: true, duration: 8, actions, tab: 'downloads' };
 }
+
+// In an Arabic line a long file name would lose its beginning, so it's cut in the middle instead
+const shortName = (s) => (isAr() && s.length > 22 ? `${s.slice(0, 12)}…${s.slice(-9)}` : s);
 
 function downloadFailedToast(item) {
   return {
-    icon: 'x', tone: 'bad', title: `Download failed: ${item.name}`, text: item.error, wrap: true, duration: 12, tab: 'downloads',
+    icon: 'x', tone: 'bad', title: tr('Download failed: {name}', { name: shortName(item.name) }), text: trError(item.error), wrap: true, duration: 12, tab: 'downloads',
     actions: [
-      { label: 'Retry', primary: true, run: () => api.downloads.action(item.id, 'retry') },
-      { icon: 'x', title: 'Dismiss', run: () => {} },
+      { label: tr('Retry'), primary: true, run: () => api.downloads.action(item.id, 'retry') },
+      { icon: 'x', title: tr('Dismiss'), run: () => {} },
     ],
   };
 }
@@ -1190,16 +1241,16 @@ function suhoorToast(e) {
 
 function clipboardToast(link) {
   return {
-    icon: 'link', tone: 'blue', title: 'Download this file?', text: `${link.name} · ${link.host}`, duration: 12, tab: 'downloads',
+    icon: 'link', tone: 'blue', title: tr('Download this file?'), text: `${link.name} · ${link.host}`, isName: true, duration: 12, tab: 'downloads',
     actions: [
       {
-        label: 'Download', primary: true,
+        label: tr('Download'), primary: true,
         run: async () => {
           const r = await api.downloads.add(link.url);
-          if (!r.ok) present('toast', { icon: 'x', title: "Couldn't start the download", text: r.error, duration: 6 });
+          if (!r.ok) present('toast', { icon: 'x', title: tr("Couldn't start the download"), text: trError(r.error), duration: 6 });
         },
       },
-      { icon: 'x', title: 'Dismiss', run: () => {} },
+      { icon: 'x', title: tr('Dismiss'), run: () => {} },
     ],
   };
 }
@@ -1236,11 +1287,11 @@ function showAzan(d) {
   const e = d.event;
   const loc = S.settings.location;
   E.azan.innerHTML = `<div class="az-glow"></div>
-    <div class="az-top"><button class="r-close" data-act="azan-stop" title="Stop">${ic('x')}</button><span class="badge small">${ic('moon')}أذان</span></div>
+    <div class="az-top"><button class="r-close" data-act="azan-stop" title="${tr('Stop')}">${ic('x')}</button><span class="badge small">${ic('moon')}أذان</span></div>
     <div class="az-pre">${d.test ? 'تجربة الأذان' : 'حان الآن موعد أذان'}</div>
     <div class="az-name">${esc(e.name)}</div>
     <div class="az-wave${d.mode === 'silent' || d.volume === 0 ? ' still' : ''}">${'<i></i>'.repeat(11)}</div>
-    <div class="az-meta"><span>${fmtTime(e.time)}</span><span>·</span><span class="ar">${esc(loc.ar || loc.name)}</span>${d.paused ? `<span>·</span>${ic('pause')}<span>${d.paused === 1 ? 'Music paused' : `${d.paused} apps paused`}</span>` : ''}</div>
+    <div class="az-meta"><span>${fmtTime(e.time)}</span><span>·</span><span class="ar">${esc(loc.ar || loc.name)}</span>${d.paused ? `<span>·</span>${ic('pause')}<span>${d.paused === 1 ? tr('Music paused') : tr('{n} apps paused', { n: d.paused })}</span>` : ''}</div>
     <div class="az-actions"><button class="btn gold ar" data-act="azan-stop">${ic('stop')}إيقاف الأذان</button></div>`;
   setMode('azan');
   playAzan(d);
@@ -1550,7 +1601,7 @@ document.addEventListener('click', async (e) => {
       break;
     case 'z-snooze':
       api.reminder.snooze(60);
-      present('toast', { icon: 'bellOff', title: 'Reminders paused for an hour', text: 'They come back by themselves', duration: 4 });
+      present('toast', { icon: 'bellOff', title: tr('Reminders paused for an hour'), text: tr('They come back by themselves'), duration: 4 });
       collapse();
       break;
     case 'tasbih': tasbihTap(); break;
@@ -1606,13 +1657,13 @@ document.addEventListener('click', async (e) => {
     case 'detect-location': {
       const first = !cityChosen();
       t.disabled = true;
-      t.innerHTML = `${ic('locate')}Detecting...`;
+      t.innerHTML = `${ic('locate')}${tr('Detecting...')}`;
       const r = await api.settings.detectLocation();
       t.disabled = false;
-      t.innerHTML = `${ic('locate')}Detect`;
+      t.innerHTML = `${ic('locate')}${tr('Detect')}`;
       if (r.ok) ui.sheet = null;
-      else if (ui.sheet) ui.sheet.error = `Couldn't find your location. ${r.error}`;
-      else present('toast', { icon: 'pin', title: "Couldn't find your location", text: r.error, duration: 8 });
+      else if (ui.sheet) ui.sheet.error = `${tr("Couldn't find your location")}. ${trError(r.error)}`;
+      else present('toast', { icon: 'pin', title: tr("Couldn't find your location"), text: trError(r.error), duration: 8 });
       cityPicked(first && r.ok);
       break;
     }
@@ -1681,6 +1732,20 @@ document.addEventListener('change', (e) => {
   }
 });
 
+// ================================================================ language
+
+// Follows Settings > Language. True if it changed, so everything has to be drawn again.
+function applyLanguage() {
+  const lang = I18N.resolve(S.settings.general.language, S.meta.systemLanguage);
+  if (E.island.dir && lang === I18N.language) return false;
+  I18N.use(lang);
+  document.documentElement.lang = lang;
+  E.island.dir = isAr() ? 'rtl' : 'ltr';
+  E.bubble.setAttribute('aria-label', tr('Second activity'));
+  E.views.downloads.dataset.ready = '';
+  return true;
+}
+
 // ================================================================ ticking clock
 
 function tick() {
@@ -1701,6 +1766,7 @@ function tick() {
   const st = await api.init();
   S.settings = st.settings;
   S.meta = st.meta;
+  applyLanguage();
   S.prayer = st.prayer;
   S.media = st.media || S.media;
   S.downloads = st.downloads || [];
@@ -1716,9 +1782,11 @@ function tick() {
 
   api.on('settings', (s) => {
     S.settings = s;
+    const redraw = applyLanguage();
     renderCompact();
     if (ui.mode === 'expanded') {
-      if (ui.tab === 'settings') renderSettings();
+      if (redraw) renderExpanded();
+      else if (ui.tab === 'settings') renderSettings();
       else if (ui.tab === 'prayer') renderPrayer();
       else if (ui.tab === 'azkar') syncSettings();
       setGeometry();
@@ -1801,20 +1869,20 @@ function tick() {
 // ui.update: { checking, info, progress, error }
 function updateText() {
   const u = ui.update || {};
-  const v = `Hilal ${S.meta.version}`;
-  if (u.error) return `${v} · ${esc(u.error)}`;
-  if (u.progress != null) return `Downloading ${u.info ? u.info.latest : ''}... ${Math.round(u.progress * 100)}%`;
-  if (u.checking) return `${v} · Checking...`;
-  if (u.info && u.info.available) return `${v} · Version ${esc(u.info.latest)} is available`;
-  if (u.info) return `${v} · You have the latest version`;
+  const v = tr('Hilal {v}', { v: S.meta.version });
+  if (u.error) return `${v} · ${esc(trError(u.error))}`;
+  if (u.progress != null) return tr('Downloading {v}... {n}%', { v: u.info ? u.info.latest : '', n: Math.round(u.progress * 100) });
+  if (u.checking) return `${v} · ${tr('Checking...')}`;
+  if (u.info && u.info.available) return `${v} · ${tr('Version {v} is available', { v: esc(u.info.latest) })}`;
+  if (u.info) return `${v} · ${tr('You have the latest version')}`;
   return v;
 }
 
 function updateButton() {
   const u = ui.update || {};
   if (u.progress != null) return '';
-  if (u.info && u.info.available) return `<button class="btn small primary" data-act="update-install">${ic('download')}Update to ${esc(u.info.latest)}</button>`;
-  return `<button class="btn small" data-act="update-check"${u.checking ? ' disabled' : ''}>${ic('refresh')}Check now</button>`;
+  if (u.info && u.info.available) return `<button class="btn small primary" data-act="update-install">${ic('download')}${tr('Update to {v}', { v: esc(u.info.latest) })}</button>`;
+  return `<button class="btn small" data-act="update-check"${u.checking ? ' disabled' : ''}>${ic('refresh')}${tr('Check now')}</button>`;
 }
 
 function refreshUpdateRow() {
@@ -1843,7 +1911,7 @@ async function installUpdate() {
 api.on('update:progress', (p) => {
   ui.update = { ...(ui.update || {}), progress: p };
   // update just the text, without redrawing all of Settings 4 times a second
-  const rows = [...document.querySelectorAll('.s-row')].filter((r) => r.querySelector('b') && r.querySelector('b').textContent === 'Updates');
+  const rows = [...document.querySelectorAll('.s-row')].filter((r) => r.querySelector('b') && r.querySelector('b').textContent === tr('Updates'));
   const span = rows[0] && rows[0].querySelector('.s-label > span');
   if (span) span.textContent = updateText();
 });
@@ -1852,7 +1920,7 @@ api.on('update:progress', (p) => {
 api.on('update:available', (info) => {
   ui.update = { info };
   present('toast', {
-    icon: 'download', tone: 'blue', title: `Hilal ${info.latest} is available`, text: 'Update now, or later from Settings', duration: 15, tab: 'settings',
-    actions: [{ label: 'Update', primary: true, run: () => { expand('settings'); installUpdate(); } }],
+    icon: 'download', tone: 'blue', title: tr('Hilal {v} is available', { v: info.latest }), text: tr('Update now, or later from Settings'), duration: 15, tab: 'settings',
+    actions: [{ label: tr('Update'), primary: true, run: () => { expand('settings'); installUpdate(); } }],
   });
 });

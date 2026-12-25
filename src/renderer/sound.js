@@ -28,7 +28,8 @@ function soundKey() {
 }
 
 function sliderHtml(kind, value, pid) {
-  return `<input class="slider" type="range" min="0" max="100" step="1" value="${value}" data-sound="${kind}"${pid != null ? ` data-pid="${pid}"` : ''} style="--p:${value}%" aria-label="${kind}" />`;
+  const label = kind === 'master' ? tr('Volume') : kind === 'brightness' ? tr('Brightness') : tr('App volume');
+  return `<input class="slider" type="range" min="0" max="100" step="1" value="${value}" data-sound="${kind}"${pid != null ? ` data-pid="${pid}"` : ''} style="--p:${value}%" aria-label="${label}" />`;
 }
 
 function appRowHtml(a) {
@@ -38,11 +39,11 @@ function appRowHtml(a) {
   return `<div class="mx-row${a.muted ? ' muted' : ''}" data-row="${pid}">
     <div class="mx-icon">${icon}</div>
     <div class="snd-main">
-      <div class="snd-label"><b>${esc(a.name)}</b></div>
+      <div class="snd-label"><b${auto()}>${esc(a.system ? tr('System sounds') : a.name)}</b></div>
       <div class="snd-ctl">${sliderHtml('app', vol, pid)}<span class="snd-val" data-val="app-${pid}">${vol}</span></div>
       <div class="lvl" data-lvl="${a.system ? 'system' : a.pid}"><i></i></div>
     </div>
-    <button class="icon-btn mx-mute${a.muted ? ' on' : ''}" data-act="sound-app-mute" data-pid="${pid}" title="${a.muted ? 'Unmute' : 'Mute'}">${ic(a.muted ? 'volumeX' : 'volume')}</button>
+    <button class="icon-btn mx-mute${a.muted ? ' on' : ''}" data-act="sound-app-mute" data-pid="${pid}" title="${a.muted ? tr('Unmute') : tr('Mute')}">${ic(a.muted ? 'volumeX' : 'volume')}</button>
   </div>`;
 }
 
@@ -52,19 +53,19 @@ function renderSound() {
   const m = S.sound.master;
   const b = S.sound.brightness;
   if (!m || !m.ok) {
-    v.innerHTML = `<div class="empty">${ic('volumeX')}<b>No sound output</b><span>Connect speakers or headphones and they show up here.</span></div>`;
+    v.innerHTML = `<div class="empty">${ic('volumeX')}<b>${tr('No sound output')}</b><span>${tr('Connect speakers or headphones and they show up here.')}</span></div>`;
     return;
   }
   const vol = pct(m.level);
   const apps = soundApps();
-  const rows = !apps ? '<div class="mx-empty">Looking for apps...</div>'
-    : apps.length ? apps.map(appRowHtml).join('') : '<div class="mx-empty">No app is using sound right now.</div>';
+  const rows = !apps ? `<div class="mx-empty">${tr('Looking for apps...')}</div>`
+    : apps.length ? apps.map(appRowHtml).join('') : `<div class="mx-empty">${tr('No app is using sound right now.')}</div>`;
   v.innerHTML = `<div class="sound">
     <div class="snd-card">
       <div class="snd-row">
-        <button class="snd-btn${m.muted ? ' off' : ''}" data-act="sound-mute" title="${m.muted ? 'Unmute' : 'Mute'}">${ic(volumeIcon(m.level, m.muted))}</button>
+        <button class="snd-btn${m.muted ? ' off' : ''}" data-act="sound-mute" title="${m.muted ? tr('Unmute') : tr('Mute')}">${ic(volumeIcon(m.level, m.muted))}</button>
         <div class="snd-main">
-          <div class="snd-label"><b>Volume</b><span>${esc(m.device || 'Speakers')}</span></div>
+          <div class="snd-label"><b>${tr('Volume')}</b><span${auto()}>${esc(m.device || tr('Speakers'))}</span></div>
           <div class="snd-ctl">${sliderHtml('master', vol)}<span class="snd-val" data-val="master">${vol}</span></div>
           <div class="lvl" data-lvl="master"><i></i></div>
         </div>
@@ -72,12 +73,12 @@ function renderSound() {
       ${b && b.supported ? `<div class="snd-row">
         <div class="snd-btn sun">${ic('sun')}</div>
         <div class="snd-main">
-          <div class="snd-label"><b>Brightness</b><span>${b.method === 'wmi' ? 'Built-in screen' : 'Monitor'}</span></div>
+          <div class="snd-label"><b>${tr('Brightness')}</b><span>${b.method === 'wmi' ? tr('Built-in screen') : tr('Monitor')}</span></div>
           <div class="snd-ctl">${sliderHtml('brightness', b.level)}<span class="snd-val" data-val="brightness">${b.level}</span></div>
         </div>
       </div>` : ''}
     </div>
-    <div class="s-title">${ic('sliders')}Apps</div>
+    <div class="s-title">${ic('sliders')}${tr('Apps')}</div>
     <div class="mx-list">${rows}</div>
   </div>`;
 }
@@ -102,7 +103,7 @@ function updateSound() {
     if (btn) {
       btn.classList.toggle('off', !!m.muted);
       btn.innerHTML = ic(volumeIcon(m.level, m.muted));
-      btn.title = m.muted ? 'Unmute' : 'Mute';
+      btn.title = m.muted ? tr('Unmute') : tr('Mute');
     }
   }
   const b = S.sound.brightness;
@@ -116,7 +117,7 @@ function updateSound() {
     if (mute) {
       mute.classList.toggle('on', !!a.muted);
       mute.innerHTML = ic(a.muted ? 'volumeX' : 'volume');
-      mute.title = a.muted ? 'Unmute' : 'Mute';
+      mute.title = a.muted ? tr('Unmute') : tr('Mute');
     }
   }
 }
@@ -247,14 +248,14 @@ function showHud(kind, value, muted = false) {
   if (ui.mode === 'expanded') {
     // The island is open: the Sound tab shows it already; elsewhere, a short note in the status chip.
     if (kind === 'mic') {
-      ui.flash = { label: muted ? 'Mic muted' : 'Mic on', until: Date.now() + 1600 };
+      ui.flash = { label: muted ? tr('Mic muted') : tr('Mic on'), until: Date.now() + 1600 };
       renderBar();
       clearTimeout(ui.flashTimer);
       ui.flashTimer = setTimeout(renderBar, 1650);
       return;
     }
     if (ui.tab !== 'sound') {
-      ui.flash = { label: `${kind === 'brightness' ? 'Brightness' : muted ? 'Muted' : 'Volume'} ${muted ? '' : `${value}%`}`.trim(), until: Date.now() + 1600 };
+      ui.flash = { label: `${kind === 'brightness' ? tr('Brightness') : muted ? tr('Muted') : tr('Volume')} ${muted ? '' : `${value}%`}`.trim(), until: Date.now() + 1600 };
       renderBar();
       clearTimeout(ui.flashTimer);
       ui.flashTimer = setTimeout(renderBar, 1650);
@@ -264,7 +265,7 @@ function showHud(kind, value, muted = false) {
   if (ui.mode !== 'compact' && ui.mode !== 'osd') return; // never over the azan or a notice
   const box = E.osd.querySelector('.osd');
   if (kind === 'mic') {
-    E.osd.innerHTML = `<div class="osd mic${muted ? ' muted' : ''}">${ic(muted ? 'micOff' : 'mic')}<span class="osd-text">${muted ? 'Microphone muted' : 'Microphone on'}</span></div>`;
+    E.osd.innerHTML = `<div class="osd mic${muted ? ' muted' : ''}">${ic(muted ? 'micOff' : 'mic')}<span class="osd-text">${muted ? tr('Microphone muted') : tr('Microphone on')}</span></div>`;
   } else if (box && box.classList.contains(kind)) {
     box.classList.toggle('muted', !!muted);
     box.querySelector('.osd-bar > i').style.width = `${value}%`;
@@ -408,20 +409,20 @@ function shortcutKeysHtml(accelerator) {
 }
 
 function shortcutHelp(mic) {
-  if (ui.recShortcut) return ui.recError || 'Press the keys you want. Esc cancels';
-  if (mic.shortcutOk === false) return 'That shortcut is used by another app. Choose another one';
-  return 'Mutes your microphone in every app at once, even in games';
+  if (ui.recShortcut) return ui.recError || tr('Press the keys you want. Esc cancels');
+  if (mic.shortcutOk === false) return tr('That shortcut is used by another app. Choose another one');
+  return tr('Mutes your microphone in every app at once, even in games');
 }
 
 function shortcutControlHtml() {
   const current = S.settings.mic.shortcut;
   if (ui.recShortcut) {
-    return `<span class="kbd-chip rec">${ui.recPreview ? shortcutKeysHtml(ui.recPreview) + '<kbd class="more">...</kbd>' : '<span>Waiting for keys...</span>'}</span>`
-      + '<button class="btn small" data-act="shortcut-cancel">Cancel</button>';
+    return `<span class="kbd-chip rec">${ui.recPreview ? shortcutKeysHtml(ui.recPreview) + '<kbd class="more">...</kbd>' : `<span>${tr('Waiting for keys...')}</span>`}</span>`
+      + `<button class="btn small" data-act="shortcut-cancel">${tr('Cancel')}</button>`;
   }
-  return `<span class="kbd-chip">${current === 'off' ? '<span>Off</span>' : shortcutKeysHtml(current)}</span>`
-    + '<button class="btn small" data-act="shortcut-change">Change</button>'
-    + (current !== 'off' ? '<button class="btn small ghost" data-act="shortcut-off">Off</button>' : '');
+  return `<span class="kbd-chip">${current === 'off' ? `<span>${tr('Off')}</span>` : shortcutKeysHtml(current)}</span>`
+    + `<button class="btn small" data-act="shortcut-change">${tr('Change')}</button>`
+    + (current !== 'off' ? `<button class="btn small ghost" data-act="shortcut-off">${tr('Off')}</button>` : '');
 }
 
 function refreshShortcutRow() {
@@ -461,20 +462,20 @@ document.addEventListener('keydown', async (e) => {
   if (!key) {
     // only modifiers so far (or a key that can't be used): show what's held
     ui.recPreview = mods.join('+');
-    ui.recError = /^(Control|Alt|Shift|Meta|OS)/.test(e.code) ? '' : "That key can't be used. Try another";
+    ui.recError = /^(Control|Alt|Shift|Meta|OS)/.test(e.code) ? '' : tr("That key can't be used. Try another");
     refreshShortcutRow();
     return;
   }
   if (!SOLO.test(key) && mods.length < 2) {
     // one modifier with a letter is taken by other apps (Ctrl+C, Alt+F, ...)
     ui.recPreview = '';
-    ui.recError = `Hold two of Ctrl, Alt and Shift with ${keyLabel(key)}, like Ctrl + Alt + ${keyLabel(key)}`;
+    ui.recError = tr('Hold two of Ctrl, Alt and Shift with {key}, like {example}', { key: keyLabel(key), example: `Ctrl + Alt + ${keyLabel(key)}` });
     refreshShortcutRow();
     return;
   }
   if (key === 'F4' && mods.length === 1 && mods[0] === 'Alt') {
     ui.recPreview = '';
-    ui.recError = 'Alt + F4 closes windows. Try another';
+    ui.recError = tr('Alt + F4 closes windows. Try another');
     refreshShortcutRow();
     return;
   }
@@ -486,8 +487,8 @@ document.addEventListener('keydown', async (e) => {
   } else {
     ui.recPreview = '';
     ui.recError = r && r.reason === 'taken'
-      ? `${accelerator.split('+').map(keyLabel).join(' + ')} is used by another app. Try another`
-      : "That shortcut can't be used. Try another";
+      ? tr('{keys} is used by another app. Try another', { keys: accelerator.split('+').map(keyLabel).join(' + ') })
+      : tr("That shortcut can't be used. Try another");
     refreshShortcutRow();
   }
 }, true);
@@ -541,6 +542,7 @@ api.on('kbd', (k) => {
     const badge = k.code === 'ar' ? 'ع' : (k.code || '?').toUpperCase();
     showNote('lang', `<span class="lang-badge">${esc(badge)}</span><span class="osd-text"${k.code === 'ar' ? ' dir="rtl"' : ''}>${esc(k.name || k.code)}</span>`, k.name || k.code);
   } else if (k.what === 'caps') {
-    showNote(`caps${k.caps ? ' on' : ''}`, `<span class="caps-key">${ic('arrowUp')}</span><span class="osd-text">Caps Lock ${k.caps ? 'on' : 'off'}</span>`, `Caps Lock ${k.caps ? 'on' : 'off'}`);
+    const text = k.caps ? tr('Caps Lock on') : tr('Caps Lock off');
+    showNote(`caps${k.caps ? ' on' : ''}`, `<span class="caps-key">${ic('arrowUp')}</span><span class="osd-text">${text}</span>`, text);
   }
 });
