@@ -6,7 +6,7 @@
   const THEMES = {
     DEFAULT: 'black',
     DEFAULT_COLOR: 'gold',
-    names: ['auto', 'black', 'graphite', 'navy', 'emerald', 'plum', 'light'],
+    names: ['auto', 'black', 'graphite', 'navy', 'emerald', 'plum', 'glass', 'light'],
     colors: ['gold', 'green', 'blue', 'purple', 'pink', 'orange'],
     /** 'auto' is light when Windows uses its light mode for apps, and black otherwise. */
     resolve: (name, windowsIsLight) => (name === 'auto' ? (windowsIsLight ? 'light' : 'black') : name),

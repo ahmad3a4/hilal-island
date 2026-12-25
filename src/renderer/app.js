@@ -944,7 +944,7 @@ function stepperHtml(p, min, max, fmt = 'plain') {
 }
 
 const THEME_NAMES = {
-  auto: () => tr('Automatic'), black: () => tr('Black'), graphite: () => tr('Graphite'), navy: () => tr('Night blue'), emerald: () => tr('Emerald'), plum: () => tr('Plum'), light: () => tr('Light'),
+  auto: () => tr('Automatic'), black: () => tr('Black'), graphite: () => tr('Graphite'), navy: () => tr('Night blue'), emerald: () => tr('Emerald'), plum: () => tr('Plum'), glass: () => tr('Glass (see-through)'), light: () => tr('Light'),
 };
 const COLOR_NAMES = {
   gold: () => tr('Gold'), green: () => tr('Green'), blue: () => tr('Blue'), purple: () => tr('Purple'), pink: () => tr('Pink'), orange: () => tr('Orange'),
@@ -982,7 +982,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -1009,6 +1009,7 @@ function renderSettings(force = false) {
     row(tr('Theme'), s.general.theme === 'auto' ? tr('Light when Windows is light, black when it is dark') : THEME_NAMES[s.general.theme](),
       swatchesHtml('general.theme', THEME_NAMES, tr('Theme'), themeSwatch)),
     row(tr('Color'), COLOR_NAMES[s.general.color](), swatchesHtml('general.color', COLOR_NAMES, tr('Color'), colorSwatch)),
+    s.general.theme === 'glass' ? row(tr('Transparency'), tr('More shows more of what is behind the island, but is harder to read'), rangeHtml('general.transparency', 10, 70, 5)) : '',
   ].join(''));
 
   const location = section(tr('Location & prayer times'), 'pin', [
@@ -1732,7 +1733,8 @@ document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.classList.contains('range')) {
     t.style.setProperty('--p', `${((t.value - t.min) / (t.max - t.min)) * 100}%`);
-    if (ui.preview) ui.preview.audio.volume = clamp(Number(t.value), 0.05, 1);
+    if (t.dataset.path === 'general.transparency') showTransparency(Number(t.value)); // while you drag
+    if (ui.preview && t.dataset.path === 'azan.volume') ui.preview.audio.volume = clamp(Number(t.value), 0.05, 1);
   }
   if (t.id === 'sheet-q') {
     ui.sheet.query = t.value;
@@ -1778,9 +1780,14 @@ const lightWindows = window.matchMedia('(prefers-color-scheme: light)');
 
 // Follows Settings > Appearance. The stylesheet does the rest, nothing has to be drawn again.
 function applyTheme() {
-  const { theme, color } = S.settings.general;
+  const { theme, color, transparency } = S.settings.general;
   document.documentElement.dataset.theme = THEMES.resolve(theme, lightWindows.matches);
   document.documentElement.dataset.hl = color;
+  showTransparency(theme === 'glass' ? transparency : null);
+}
+function showTransparency(percent) {
+  if (percent === null) document.documentElement.style.removeProperty('--see');
+  else document.documentElement.style.setProperty('--see', percent / 100);
 }
 lightWindows.addEventListener('change', () => { if (S.settings) applyTheme(); });
 

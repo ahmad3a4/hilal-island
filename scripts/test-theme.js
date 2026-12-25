@@ -25,67 +25,90 @@ function block(selector) {
 const base = block(':root, [data-theme]');
 const themes = THEMES.names.filter((t) => t !== 'auto');
 const themeBlock = (t) => (t === 'black' ? base : block(`[data-theme="${t}"]`));
-const LIGHT = (c) => `[data-theme="light"][data-hl="${c}"], [data-theme="light"] [data-hl="${c}"]:not([data-theme])`;
-const colorBlock = (t, c) => (t === 'light' ? block(LIGHT(c)) : c === THEMES.DEFAULT_COLOR ? block(':root, [data-hl]') : block(`[data-hl="${c}"]`));
+const OWN_COLORS = ['light', 'glass']; // themes that need their own shades of the highlight colors
+const own = (t, c) => `[data-theme="${t}"][data-hl="${c}"], [data-theme="${t}"] [data-hl="${c}"]:not([data-theme])`;
+const colorBlock = (t, c) => (OWN_COLORS.includes(t) ? block(own(t, c)) : c === THEMES.DEFAULT_COLOR ? block(':root, [data-hl]') : block(`[data-hl="${c}"]`));
 
 const missing = [];
 for (const t of themes) if (!themeBlock(t)) missing.push(`theme ${t}`);
-for (const c of THEMES.colors) for (const t of ['black', 'light']) if (!colorBlock(t, c)) missing.push(`color ${c} on ${t}`);
+for (const c of THEMES.colors) for (const t of ['black', ...OWN_COLORS]) if (!colorBlock(t, c)) missing.push(`color ${c} on ${t}`);
 for (const [, t] of css.matchAll(/^\[data-theme="(\w+)"\] \{/gm)) if (!themes.includes(t)) missing.push(`${t} is not in themes.js`);
 for (const t of themes) for (const key of Object.keys(themeBlock(t) || {})) if (!(key in base)) missing.push(`${t}: ${key} is unknown`);
 report('every theme and color is in the stylesheet', missing);
 if (missing.length) process.exit(1);
 
-// ---- contrast
-const rgb = (v) => {
+// ---- contrast. Colors are [red, green, blue, alpha].
+const color = (v) => {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
-  if (!hex) return v.split(' ').map(Number);
+  if (!hex) { const n = v.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; }
   const h = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return [...[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), 1];
 };
-const over = (top, alpha, under) => top.map((c, i) => c * alpha + under[i] * (1 - alpha));
+const over = (top, alpha, under) => under.map((c, i) => (i === 3 ? 1 : top[i] * alpha + c * (1 - alpha)));
+const lay = (top, under) => over(top, top[3], under);
+// color-mix(in srgb, a share%, b)
+const mix = (a, share, b) => {
+  const alpha = a[3] * share + b[3] * (1 - share);
+  return [...[0, 1, 2].map((i) => (a[i] * a[3] * share + b[i] * b[3] * (1 - share)) / alpha), alpha];
+};
 const light = (c) => {
   const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+const TINTS = ['hl-rgb', 'green-rgb', 'blue-rgb', 'red-rgb', 'purple-rgb', 'amber-rgb'];
 
 const weak = [];
 let checked = 0;
 let lowest = Infinity;
 for (const t of themes) {
   for (const c of THEMES.colors) {
-    const v = Object.fromEntries(Object.entries({ ...base, ...themeBlock(t), ...colorBlock(t, c) })
-      .filter(([, x]) => /^#|^\d+ \d+ \d+$/.test(x)).map(([k, x]) => [k.slice(2), rgb(x)]));
-    const on = (alpha, color = v.ink, under = v.bg) => over(color, alpha, under);
-    const card = on(0.055);
-    const verse = t === 'black' && c === 'gold' ? [rgb('#1d1707'), rgb('#0d0a04')] : [on(0.12, v['hl-rgb']), on(0.05, v['hl-rgb'])];
-    const check = (what, color, under, least) => {
-      const r = contrast(color, under);
+    const raw = { ...base, ...themeBlock(t), ...colorBlock(t, c) };
+    const get = (name) => {
+      let x = raw[name];
+      while (x.includes('var(')) x = x.replace(/var\((--[\w-]+)\)/g, (_, n) => raw[n]);
+      // calc(1 - 0.3 * 0.6)
+      return color(x.replace(/calc\(1 - ([\d.]+)(?: \* ([\d.]+))?\)/, (_, a, b) => String(1 - a * (b ?? 1))));
+    };
+    const v = Object.fromEntries(Object.keys(raw).filter((k) => /^(#|rgb\(|var\(|\d+ \d+ \d+$)/.test(raw[k])).map((k) => [k.slice(2), get(k)]));
+    const check = (what, text, under, least) => {
+      const r = contrast(text, under);
       checked++;
       if (least >= 4.5) lowest = Math.min(lowest, r);
       if (r < least) weak.push(`${t} + ${c}: ${what} ${r.toFixed(2)}, needs ${least}`);
     };
-    for (const [name, under] of [['the island', v.bg], ['a card', card], ['a button', on(0.16)], ['a list', v.sheet]]) {
-      check(`text on ${name}`, v.text, under, 7);
-      check(`second text on ${name}`, v['text-2'], under, 4.5);
-      if (name !== 'a button') check(`faint text on ${name}`, v['text-3'], under, 3);
-    }
-    check('a main button', v['on-strong'], v.strong, 7);
-    for (const name of ['hl-rgb', 'green-rgb', 'blue-rgb', 'red-rgb', 'purple-rgb', 'amber-rgb']) {
-      check(`${name} on the island`, v[name], v.bg, 4.5);
-      check(`${name} on its own tint`, v[name], on(0.16, v[name], card), 4.5);
-    }
-    for (const under of [v['hero-1'], v['hero-2']]) {
-      check('the next prayer', v.text, under, 7);
-      check('its details', v['text-2'], under, 4.5);
-      check('its label', v['hl-rgb'], under, 4.5);
-      check('its bell', v['hl-rgb'], over(v['hl-rgb'], 0.16, under), 4.5);
-    }
-    for (const under of verse) {
-      check('a verse', v.strong, under, 7);
-      check('its source', v['text-2'], under, 4.5);
-      check('its label', v['hl-rgb'], over(v['hl-rgb'], 0.14, under), 4.5);
+    // what is behind a see-through island can be anything, so both ends have to work
+    for (const [behind, desktop] of v.bg[3] < 1 ? [[' over white', [255, 255, 255, 1]], [' over black', [0, 0, 0, 1]]] : [['', [0, 0, 0, 1]]]) {
+      const closed = lay(v.bg, desktop);
+      check(`text on the closed island${behind}`, v.text, closed, 7);
+      check(`second text on the closed island${behind}`, v['text-2'], closed, 4.5);
+      check(`faint text on the closed island${behind}`, v['text-3'], closed, 3);
+      for (const name of TINTS) check(`${name} on the closed island${behind}`, v[name], closed, 4.5);
+
+      const open = lay(v['bg-open'], desktop);
+      const card = lay(v.card, open);
+      for (const [name, under] of [['the island', open], ['a card', card], ['a button', over(v.ink, 0.16, open)], ['a list', v.sheet]]) {
+        check(`text on ${name}${behind}`, v.text, under, 7);
+        check(`second text on ${name}${behind}`, v['text-2'], under, 4.5);
+        if (name !== 'a button') check(`faint text on ${name}${behind}`, v['text-3'], under, 3);
+      }
+      check('a main button', v['on-strong'], v.strong, 7);
+      for (const name of TINTS) {
+        check(`${name} on the open island${behind}`, v[name], open, 4.5);
+        check(`${name} on its own tint${behind}`, v[name], over(v[name], 0.16, card), 4.5);
+      }
+      for (const under of [lay(v['hero-1'], open), lay(v['hero-2'], open)]) {
+        check(`the next prayer${behind}`, v.text, under, 7);
+        check(`its details${behind}`, v['text-2'], under, 4.5);
+        check(`its label${behind}`, v['hl-rgb'], under, 4.5);
+        check(`its bell${behind}`, v['hl-rgb'], over(v['hl-rgb'], 0.16, under), 4.5);
+      }
+      const verse = t === 'black' && c === 'gold' ? [color('#1d1707'), color('#0d0a04')] : [mix(v['hl-rgb'], 0.12, v.bg), mix(v['hl-rgb'], 0.05, v.bg)];
+      for (const under of verse.map((x) => lay(x, open))) {
+        check(`a verse${behind}`, v.strong, under, 7);
+        check(`its source${behind}`, v['text-2'], under, 4.5);
+        check(`its label${behind}`, v['hl-rgb'], over(v['hl-rgb'], 0.14, under), 4.5);
+      }
     }
   }
 }
