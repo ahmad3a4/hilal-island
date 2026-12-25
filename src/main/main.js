@@ -480,6 +480,16 @@ function sendMic(source = '') {
   send('mic', { ...(state.mic || { ok: false, muted: false, device: '' }), source, shortcutOk: micShortcutOk });
 }
 
+/** Everything the helper has told us, for a page that has just opened. */
+function sendLiveState() {
+  for (const [key, data] of thumbs) send('thumb', { key, data });
+  send('media', state.media);
+  send('devices', state.devices);
+  sendMic();
+  if (state.sound.master) send('sound:volume', state.sound.master);
+  if (state.sound.brightness) send('brightness', state.sound.brightness);
+}
+
 function toggleMic(source) {
   if (helper) helper.send('mictoggle', source);
 }
@@ -895,19 +905,23 @@ async function onCopied() {
 // ------------------------------------------------------------------- IPC
 
 function registerIpc() {
-  ipcMain.handle('init', () => ({
-    settings: settings.get(),
-    meta: meta(),
-    prayer: prayer.schedule,
-    media: state.media,
-    thumbs: Object.fromEntries(thumbs),
-    downloads: downloads.list(),
-    fullscreen: state.fullscreen,
-    sound: state.sound,
-    fps: { ...fpsState, requested: settings.get().system.fpsRequested, inGames: settings.get().system.fpsInGames },
-    devices: state.devices,
-    mic: { ...(state.mic || { ok: false, muted: false, device: '' }), shortcutOk: micShortcutOk },
-  }));
+  ipcMain.handle('init', () => {
+    // News that comes while this answer is on its way gets lost, or replaced by the older answer.
+    setTimeout(sendLiveState, 1000);
+    return {
+      settings: settings.get(),
+      meta: meta(),
+      prayer: prayer.schedule,
+      media: state.media,
+      thumbs: Object.fromEntries(thumbs),
+      downloads: downloads.list(),
+      fullscreen: state.fullscreen,
+      sound: state.sound,
+      fps: { ...fpsState, requested: settings.get().system.fpsRequested, inGames: settings.get().system.fpsInGames },
+      devices: state.devices,
+      mic: { ...(state.mic || { ok: false, muted: false, device: '' }), shortcutOk: micShortcutOk },
+    };
+  });
 
   ipcMain.on('activity', (_e, m) => activity(`page: ${String(m).slice(0, 200)}`));
 
