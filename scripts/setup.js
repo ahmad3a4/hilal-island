@@ -52,8 +52,8 @@ try {
   console.log('Setting up Hilal');
   const electronExe = ensureElectron();
   ensureAssets();
-  step('Building the native helper (uses the C# compiler built into Windows)...');
-  require('./build-helper').build({ quiet: true });
+  step('Building the native helper (the first time takes a minute or two)...');
+  require('./build-helper').build();
   step('Creating the "Hilal" shortcut in this folder...');
   createShortcut(path.join(root, 'Hilal.lnk'), electronExe);
   if (process.argv.includes('--start-menu')) {

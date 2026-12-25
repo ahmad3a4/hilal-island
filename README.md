@@ -135,7 +135,7 @@ Hilal works offline. It has no account, no ads, no analytics, and it sends nothi
 
 ## Build from source
 
-You need Windows and [Node.js](https://nodejs.org) 20 or newer. Visual Studio and the .NET SDK are *not* needed.
+You need Windows, [Node.js](https://nodejs.org) 20 or newer and [Rust](https://rustup.rs). Visual Studio is *not* needed: if Rust's installer offers it, choose "Don't install the prerequisites".
 
 ```bash
 git clone https://github.com/ahmad3a4/hilal-island.git
@@ -146,7 +146,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, updates and the downloader), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, updates, the downloader and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 
@@ -158,13 +158,13 @@ src/main/        Electron main process
   downloads.js     multi-connection downloader + browser download watcher
   settings.js      settings, saved in %APPDATA%\Hilal
 src/renderer/    the island itself (HTML, CSS, JavaScript)
-native/          HilalHelper.cs, a small C# program that reads and controls
+native/          HilalHelper, a small Rust program that reads and controls
                  Windows media sessions, the volume of each app and the screen
                  brightness, reads the GPU and network, and detects fullscreen apps
 assets/          fonts, azan recordings, verses, azkar, icon
 ```
 
-The native helper is compiled with the C# compiler that ships with every copy of Windows (`csc.exe` from .NET Framework 4), so building needs nothing beyond Node.js.
+The native helper is a single small file with nothing to install next to it. `npm run build:helper` builds it; the first time, Rust also downloads the toolchain it needs.
 
 ## Troubleshooting
 
@@ -179,6 +179,7 @@ The native helper is compiled with the C# compiler that ships with every copy of
 
 - **Quran text:** [Tanzil Project](https://tanzil.net), Uthmani text, used verbatim under its terms (the notice is inside `assets/data/ayat.json`).
 - **Azkar and du'a:** from the authentic Sunnah collections. The source is shown under each one.
+- **Windows APIs in Rust:** [windows-rs](https://github.com/microsoft/windows-rs) by Microsoft, MIT or Apache 2.0 license.
 - **Fonts:** [Amiri Quran](https://github.com/aliftype/amiri) and [IBM Plex Sans Arabic](https://github.com/IBM/plex), SIL Open Font License.
 - **Azan recordings:** Wikimedia Commons, CC0 and CC BY-SA 4.0. See [`assets/audio/CREDITS.md`](assets/audio/CREDITS.md).
 - **Prayer-time math:** the standard astronomical formulas, as used by PrayTimes.org and the Adhan libraries.
