@@ -29,6 +29,11 @@ function createDefaults(app) {
       resumeAfter: false,
       duaAfter: true,
     },
+    ramadan: {
+      enabled: true, // countdowns to iftar and to the end of suhoor; only shows in Ramadan
+      allDay: false, // on the closed island all day, instead of only when it's next
+      suhoorMinutes: 45, // a reminder this long before Fajr (0 for none)
+    },
     azkar: {
       enabled: true,
       intervalMinutes: 5,
@@ -119,6 +124,9 @@ function sanitize(s, d) {
   s.azan.volume = clamp(s.azan.volume, 0, 1, d.azan.volume);
   s.azan.preAlertMinutes = Math.round(clamp(s.azan.preAlertMinutes, 0, 60, d.azan.preAlertMinutes));
   if (!['full', 'short', 'tone', 'silent'].includes(s.azan.mode)) s.azan.mode = 'full';
+  s.ramadan.enabled = s.ramadan.enabled !== false;
+  s.ramadan.allDay = s.ramadan.allDay === true;
+  s.ramadan.suhoorMinutes = Math.round(clamp(s.ramadan.suhoorMinutes, 0, 180, d.ramadan.suhoorMinutes));
   s.azkar.intervalMinutes = clamp(s.azkar.intervalMinutes, 1, 240, d.azkar.intervalMinutes);
   s.azkar.durationSeconds = Math.round(clamp(s.azkar.durationSeconds, 5, 120, d.azkar.durationSeconds));
   s.downloads.connections = Math.round(clamp(s.downloads.connections, 1, 16, d.downloads.connections));

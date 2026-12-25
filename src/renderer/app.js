@@ -69,6 +69,7 @@ const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
 const is12h = () => !S.settings || S.settings.general.timeFormat !== '24h';
 const DATE_FMT = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const LONG_DATE_FMT = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
 function fmtTime(ms) {
   const d = new Date(ms);
@@ -88,6 +89,13 @@ function fmtDuration(sec) {
 
 const fmtCountdown = (ms) => fmtDuration(Math.ceil(Math.max(0, ms) / 1000));
 
+// For a long wait on the closed island: hours and minutes ("3 س 12 د"), so it's redrawn once a minute.
+function countdownHtml(ms) {
+  if (ms <= 3600e3) return `<span class="c-count" dir="ltr">${fmtCountdown(ms)}</span>`;
+  const min = Math.ceil(ms / 60e3);
+  return `<span class="c-count">${Math.floor(min / 60)} س${min % 60 ? ` ${min % 60} د` : ''}</span>`;
+}
+
 function fmtBytes(b) {
   if (!(b >= 0)) return '-';
   if (b < 1024) return `${b} B`;
@@ -98,6 +106,8 @@ function fmtBytes(b) {
 const fmtSpeed = (bps) => `${fmtBytes(Math.round(bps))}/s`;
 
 function minutesAr(n) {
+  if (n === 60) return 'ساعة';
+  if (n === 90) return 'ساعة ونصف';
   if (n === 1) return 'دقيقة';
   if (n === 2) return 'دقيقتين';
   if (n <= 10) return `${arNum(n)} دقائق`;
@@ -126,6 +136,18 @@ function nextPrayer() {
   if (!p || !cityChosen()) return null;
   const now = Date.now();
   return p.upcoming.find((x) => x.time > now) || p.next;
+}
+
+// In Ramadan: what you're waiting for now, iftar or the end of suhoor, and since when.
+function currentFast() {
+  const r = S.settings && S.settings.ramadan;
+  if (!S.prayer || !r || !r.enabled || !cityChosen()) return null;
+  const now = Date.now();
+  const f = (S.prayer.fasts || []).find((x) => now >= x.night && now < x.iftar);
+  if (!f) return null;
+  return now < f.suhoor
+    ? { kind: 'suhoor', name: 'نهاية السحور', from: f.night, time: f.suhoor }
+    : { kind: 'iftar', name: 'الإفطار', from: f.suhoor, time: f.iftar };
 }
 
 function prayerCountdownActive() {
@@ -357,7 +379,8 @@ function renderCompact() {
   let html;
   if (primary === 'countdown') {
     const np = nextPrayer();
-    html = `<div class="compact" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
+    const fast = currentFast();
+    html = `<div class="compact" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(fast && fast.time === np.time ? fast.name : np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
   } else if (primary === 'download') {
     const ds = activeDownloads();
     const p = overallProgress();
@@ -373,8 +396,10 @@ function renderCompact() {
       + `<span class="c-title">${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>${eqHtml(false)}</div>`;
   } else {
     const np = nextPrayer();
-    html = np
-      ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
+    const fast = currentFast();
+    html = fast && (S.settings.ramadan.allDay || fast.time === np.time)
+      ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${fast.name}</span><span class="c-sub">بعد</span>${countdownHtml(fast.time - Date.now())}</div>`
+      : np ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
       : cityChosen() ? '<div class="compact idle"><span class="c-idle-dot"></span></div>'
         : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">Choose your city</span></div>`;
   }
@@ -732,7 +757,8 @@ function renderPrayer() {
   const now = Date.now();
   const np = nextPrayer();
   const az = S.settings.azan;
-  ui.prayerKey = `${np.key}-${np.time}-${p.computedAt}`;
+  const fast = currentFast();
+  ui.prayerKey = prayerKey(np, fast);
   const rows = p.list.map((x) => {
     const cls = ['p-row', x.key === 'sunrise' ? 'sun' : '', x.key === np.key && x.time === np.time ? 'next' : '', x.time <= now ? 'past' : ''].filter(Boolean).join(' ');
     const off = x.azan && (!az.enabled || !az.prayers[x.key]) ? ic('bellOff') : '';
@@ -740,6 +766,7 @@ function renderPrayer() {
   }).join('');
   const loc = S.settings.location;
   v.innerHTML = `<div class="prayer">
+    ${fast ? `<div class="p-fast" dir="rtl">${ic('moon')}<span class="f-name">${fast.name} بعد</span><div class="f-bar"><i id="f-bar"></i></div><b class="f-count" id="f-count" dir="ltr"></b></div>` : ''}
     <div>
       <div class="p-list">${rows}</div>
       <div class="p-foot">${ic('pin')}<button data-act="tab" data-tab="settings" title="Change location">${esc(loc.name)} · ${esc(p.method.name)}</button></div>
@@ -756,17 +783,29 @@ function renderPrayer() {
       </div>
     </div>
   </div>`;
+  updateFast(fast);
+}
+
+const prayerKey = (np, fast) => [np.key, np.time, S.prayer.computedAt, fast && fast.time].join('-');
+
+function updateFast(fast) {
+  if (!fast || !$('#f-count')) return;
+  $('#f-count').textContent = fmtCountdown(fast.time - Date.now());
+  $('#f-bar').style.width = `${(clamp((Date.now() - fast.from) / (fast.time - fast.from), 0, 1) * 100).toFixed(1)}%`;
 }
 
 function updatePrayerCountdown() {
   const np = nextPrayer();
   if (!np) return;
-  if (`${np.key}-${np.time}-${S.prayer.computedAt}` !== ui.prayerKey) {
+  const fast = currentFast();
+  if (prayerKey(np, fast) !== ui.prayerKey) {
     renderPrayer();
+    setGeometry(); // the Ramadan bar comes and goes
     return;
   }
   const el = $('#p-count');
   if (el) el.textContent = fmtCountdown(np.time - Date.now());
+  updateFast(fast);
 }
 
 // ---------------------------------------------------------------- azkar
@@ -890,7 +929,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -940,6 +979,13 @@ function renderSettings(force = false) {
     row('Dua after azan', 'Shows the dua after the azan finishes', switchHtml('azan.duaAfter')),
     row('Try it', 'Plays the azan now with these settings', `<button class="btn small gold" data-act="test-azan">${ic('play')}Test azan</button>`),
   ].join(''));
+
+  const start = S.prayer && S.prayer.ramadanStart;
+  const ramadan = section('Ramadan', 'moon', [
+    row('Ramadan mode', 'Counts down to iftar and to the end of suhoor. It turns on by itself in Ramadan', switchHtml('ramadan.enabled')),
+    row('Countdown all day', 'On the closed island. When off, it shows once Maghrib or Fajr is the next prayer', switchHtml('ramadan.allDay')),
+    row('Suhoor reminder', 'A pop-up before Fajr, when suhoor ends', segHtml('ramadan.suhoorMinutes', [[0, 'Off'], [30, '30m'], [45, '45m'], [60, '1h'], [90, '1.5h']])),
+  ].join(''), start ? `In Hilal's calendar, Ramadan ${start <= Date.now() ? 'started' : 'starts'} on ${LONG_DATE_FMT.format(start)}. If your country starts a day earlier or later, change <b>Hijri date</b> above.` : '');
 
   const azkar = section('Ayat & azkar', 'book', [
     row('Pop-up reminders', 'A verse, dhikr or dua appears on the island now and then', switchHtml('azkar.enabled')),
@@ -1006,7 +1052,7 @@ function renderSettings(force = false) {
     row('Quit', `Hilal ${esc(S.meta.version)}`, `<button class="btn small danger" data-act="quit">${ic('power')}Quit</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${location}${azan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1117,12 +1163,26 @@ function downloadFailedToast(item) {
 }
 
 function preAlertToast(e) {
+  const fast = currentFast();
+  const isFast = fast && fast.time === e.time;
   return {
     icon: 'moon', tone: 'gold', rtl: true,
-    title: `${e.name} بعد ${minutesAr(e.minutes)}`,
-    text: 'استعد للصلاة',
+    title: `${isFast ? fast.name : e.name} بعد ${minutesAr(e.minutes)}`,
+    text: isFast ? `استعد لصلاة ${e.name}` : 'استعد للصلاة',
     countdownTo: e.time,
     duration: 12,
+    chime: true,
+    tab: 'prayer',
+  };
+}
+
+function suhoorToast(e) {
+  return {
+    icon: 'moon', tone: 'gold', rtl: true,
+    title: `نهاية السحور بعد ${minutesAr(e.minutes)}`,
+    text: `الفجر \u2066${fmtTime(e.time)}\u2069`, // the marks keep "4:57 AM" together in Arabic text
+    countdownTo: e.time,
+    duration: 15,
     chime: true,
     tab: 'prayer',
   };
@@ -1667,7 +1727,11 @@ function tick() {
   api.on('prayer', (p) => {
     S.prayer = p;
     renderCompact();
-    if (ui.mode === 'expanded' && ui.tab === 'prayer') renderPrayer();
+    if (ui.mode !== 'expanded') return;
+    if (ui.tab === 'prayer') renderPrayer();
+    else if (ui.tab === 'settings') renderSettings(); // the first day of Ramadan
+    else return;
+    setGeometry();
   });
   api.on('media', (m) => {
     S.media = m;
@@ -1696,6 +1760,7 @@ function tick() {
     if (ui.mode === 'azan') dismissOverlay();
   });
   api.on('prayer:pre-alert', (e) => present('toast', preAlertToast(e)));
+  api.on('prayer:suhoor', (e) => present('toast', suhoorToast(e)));
   api.on('clipboard:link', (link) => present('toast', clipboardToast(link)));
   api.on('fullscreen', (v) => { S.fullscreen = v; });
   api.on('pointer', (over) => (over ? pointerEnter() : pointerLeave()));

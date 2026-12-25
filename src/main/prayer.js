@@ -181,6 +181,33 @@ function prayersOfDay(now, offset, opts) {
 }
 
 /**
+ * The fasts of Ramadan around now: today's and tomorrow's. Each has the `night` before it (from the
+ * Maghrib of the day before), `suhoor`, when that ends at Fajr, and `iftar`, its Maghrib.
+ */
+function fastsAround(now, opts) {
+  const days = [-1, 0, 1].map((offset) => Object.fromEntries(prayersOfDay(now, offset, opts).map((p) => [p.key, p.time])));
+  return [0, 1].map((offset) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
+    const hijri = hijriDate(day, opts.hijriOffset || 0);
+    if (!hijri || hijri.month !== 9) return null;
+    return { day: hijri.day, night: days[offset].maghrib, suhoor: days[offset + 1].fajr, iftar: days[offset + 1].maghrib };
+  }).filter((f) => f && f.night < f.suhoor && f.suhoor < f.iftar); // near the poles some days have no such times
+}
+
+/** The first day of this Ramadan, or of the next one. */
+function ramadanStart(now, hijriOffset = 0) {
+  const hijri = hijriDate(now, hijriOffset);
+  if (!hijri) return null;
+  const guess = Math.round(((9 - hijri.month + 12) % 12) * 29.53) - hijri.day + 1;
+  for (let i = -3; i <= 3; i++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + guess + i, 12);
+    const h = hijriDate(day, hijriOffset);
+    if (h.month === 9 && h.day === 1) return day.getTime();
+  }
+  return null;
+}
+
+/**
  * Everything the UI needs: today's list, the prayers still to come and the Hijri date.
  * Yesterday counts too: in a northern summer its Isha can be after midnight.
  */
@@ -196,6 +223,8 @@ function getDaySchedule(now, opts) {
     upcoming,
     next: upcoming[0] || tomorrow[0],
     hijri: hijriDate(now, opts.hijriOffset || 0),
+    fasts: fastsAround(now, opts),
+    ramadanStart: ramadanStart(now, opts.hijriOffset || 0),
     method: { id: opts.method, name: method.name, ar: method.ar },
     computedAt: now.getTime(),
   };

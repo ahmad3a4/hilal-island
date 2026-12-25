@@ -1243,6 +1243,7 @@ async function start() {
 
   prayer.on('schedule', (s) => send('prayer', s));
   prayer.on('pre-alert', (e) => send('prayer:pre-alert', e));
+  prayer.on('suhoor', (e) => send('prayer:suhoor', e));
   prayer.on('azan', (e) => startAzan(e));
   reminders.on('show', (item) => send('reminder', item));
   downloads.on('update', (list) => send('downloads', list));

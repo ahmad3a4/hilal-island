@@ -33,6 +33,16 @@ test('still not after closing Hilal without choosing', () => {
   new Settings(app).saveNow();
   return new Settings(app).get().location.confirmed === false;
 });
+test('settings from before Ramadan mode get its defaults', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const r = new Settings(app).get().ramadan;
+  return r.enabled === true && r.allDay === false && r.suhoorMinutes === 45;
+});
+test('odd Ramadan settings are put right', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london, ramadan: { enabled: false, allDay: 'x', suhoorMinutes: -5 } }));
+  const r = new Settings(app).get().ramadan;
+  return r.enabled === false && r.allDay === false && r.suhoorMinutes === 0;
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;

@@ -214,6 +214,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(75, 163, 255
 
 /* ------------------------------------------------------------ prayer */
 .prayer { display: grid; grid-template-columns: 1fr 252px; gap: 14px; }
+.p-fast { grid-column: 1 / -1; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 15px; border-radius: 14px; background: var(--gold-soft); color: var(--gold); }
+.p-fast > .ic { width: 15px; height: 15px; }
+.f-name { font-family: var(--font-ar); font-size: 14px; font-weight: 700; }
+.f-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(243, 195, 107, 0.2); overflow: hidden; }
+.f-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.f-count { min-width: 74px; font-family: var(--font-display); font-size: 17px; font-weight: 600; text-align: left; font-variant-numeric: tabular-nums; }
 .p-list { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 .p-row { display: flex; align-items: center; justify-content: space-between; height: 31px; padding: 0 12px; border-radius: 10px; color: var(--text-2); font-size: 13.5px; }
 .p-row .t { font-variant-numeric: tabular-nums; }

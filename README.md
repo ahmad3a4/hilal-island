@@ -35,6 +35,7 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 - 18 calculation methods (Egyptian, Umm al-Qura, Muslim World League, ISNA, Karachi, Dubai, Kuwait, Qatar, Turkey and more) and over 100 cities. You can also let Windows detect your location.
 - Asr by the standard method or Hanafi, a Hijri date adjustment, and per-prayer fine-tuning to match your local mosque.
 - A heads-up a few minutes before each prayer, with a countdown.
+- **Ramadan mode:** in Ramadan the island counts down to iftar and to the end of suhoor, with a reminder before Fajr. It turns on by itself, and the Hijri date adjustment moves it if your country starts on another day.
 - At prayer time Hilal plays the azan (three voices included, or use your own file, with a separate voice for Fajr if you like), **pauses Spotify, YouTube and any other media app**, and afterwards shows the du'a after the azan.
 - For apps that can't be paused, such as some games and players, it can mute them until the azan ends.
 
