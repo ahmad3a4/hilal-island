@@ -196,6 +196,24 @@
     'Automatic uses the language of Windows': 'التلقائي يستخدم لغة ويندوز',
     Automatic: 'تلقائي',
 
+    // Settings: appearance
+    Appearance: 'المظهر',
+    Theme: 'السمة',
+    'Light when Windows is light, black when it is dark': 'فاتحة حين يكون ويندوز فاتحًا، وسوداء حين يكون داكنًا',
+    Black: 'أسود',
+    Graphite: 'رمادي داكن',
+    'Night blue': 'كحلي',
+    Emerald: 'زمردي',
+    Plum: 'أرجواني',
+    Light: 'فاتح',
+    Color: 'اللون',
+    Gold: 'ذهبي',
+    Green: 'أخضر',
+    Blue: 'أزرق',
+    Purple: 'بنفسجي',
+    Pink: 'وردي',
+    Orange: 'برتقالي',
+
     // Settings: location and prayer times
     'Location & prayer times': 'الموقع ومواقيت الصلاة',
     City: 'المدينة',

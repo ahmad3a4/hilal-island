@@ -417,7 +417,7 @@ function renderCompact() {
   } else if (primary === 'music') {
     const s = activeSession();
     const art = thumbUrl(s);
-    const color = S.colors.get(s.thumb) || '#ffffff';
+    const color = S.colors.get(s.thumb) || 'var(--strong)';
     html = `<div class="compact" style="--accent:${color}"><div class="c-art"${art ? ` style="background-image:url('${art}')"` : ''}>${art ? '' : ic('music')}</div>`
       + `<span class="c-title"${auto()}>${esc(s.title || appName(s.aumid))}</span><span class="c-gap"></span>${eqHtml(false)}</div>`;
   } else {
@@ -537,7 +537,7 @@ function renderMusic() {
     return;
   }
   const art = thumbUrl(s);
-  const color = S.colors.get(s.thumb) || '#ffffff';
+  const color = S.colors.get(s.thumb) || 'var(--strong)';
   const sessions = S.media.sessions || [];
   const pos = sessionPos(s);
   v.innerHTML = `<div class="music" style="--accent:${color}">
@@ -943,6 +943,26 @@ function stepperHtml(p, min, max, fmt = 'plain') {
     + `<button data-act="step" data-path="${p}" data-delta="1" data-min="${min}" data-max="${max}" title="${tr('More')}">${ic('plus')}</button></div>`;
 }
 
+const THEME_NAMES = {
+  auto: () => tr('Automatic'), black: () => tr('Black'), graphite: () => tr('Graphite'), navy: () => tr('Night blue'), emerald: () => tr('Emerald'), plum: () => tr('Plum'), light: () => tr('Light'),
+};
+const COLOR_NAMES = {
+  gold: () => tr('Gold'), green: () => tr('Green'), blue: () => tr('Blue'), purple: () => tr('Purple'), pink: () => tr('Pink'), orange: () => tr('Orange'),
+};
+
+// Small previews to pick from. data-theme and data-hl give each one the colors it stands for.
+function swatchesHtml(p, names, label, look) {
+  const val = getPath(S.settings, p);
+  return `<div class="swatches" role="radiogroup" aria-label="${label}">${Object.entries(names).map(([v, name]) => {
+    const { attrs = '', cls = '', html = '' } = look(v);
+    return `<button class="swatch${cls}${v === val ? ' on' : ''}" role="radio" aria-checked="${v === val}" title="${name()}" aria-label="${name()}" data-act="set-value" data-path="${p}" data-value="${v}" data-type="string" ${attrs}>${html}</button>`;
+  }).join('')}</div>`;
+}
+const themeSwatch = (v) => (v === 'auto'
+  ? { cls: ' auto', html: '<i data-theme="black"></i><i data-theme="light"></i>' }
+  : { attrs: `data-theme="${v}" data-hl="${S.settings.general.color}"`, html: '<i></i><b></b>' });
+const colorSwatch = (v) => ({ cls: ' color', attrs: `data-hl="${v}"` });
+
 function chipHtml(p, label, ar = false) {
   return `<button class="chip${ar ? ' ar' : ''}${getPath(S.settings, p) ? ' on' : ''}" data-act="set-toggle" data-path="${p}">${esc(label)}</button>`;
 }
@@ -984,6 +1004,12 @@ function renderSettings(force = false) {
 
   const language = section('Language · اللغة', 'globe', row('Language · اللغة', tr('Automatic uses the language of Windows'),
     segHtml('general.language', [['auto', tr('Automatic')], ['en', 'English'], ['ar', 'العربية']])));
+
+  const appearance = section(tr('Appearance'), 'palette', [
+    row(tr('Theme'), s.general.theme === 'auto' ? tr('Light when Windows is light, black when it is dark') : THEME_NAMES[s.general.theme](),
+      swatchesHtml('general.theme', THEME_NAMES, tr('Theme'), themeSwatch)),
+    row(tr('Color'), COLOR_NAMES[s.general.color](), swatchesHtml('general.color', COLOR_NAMES, tr('Color'), colorSwatch)),
+  ].join(''));
 
   const location = section(tr('Location & prayer times'), 'pin', [
     row(tr('City'), `${s.location.ar && !isAr() ? `<bdi>${esc(s.location.ar)}</bdi> · ` : ''}<span dir="ltr">${s.location.lat.toFixed(4)}, ${s.location.lon.toFixed(4)}</span>`,
@@ -1092,7 +1118,7 @@ function renderSettings(force = false) {
     row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${language}${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1746,6 +1772,18 @@ function applyLanguage() {
   return true;
 }
 
+// ================================================================ theme
+
+const lightWindows = window.matchMedia('(prefers-color-scheme: light)');
+
+// Follows Settings > Appearance. The stylesheet does the rest, nothing has to be drawn again.
+function applyTheme() {
+  const { theme, color } = S.settings.general;
+  document.documentElement.dataset.theme = THEMES.resolve(theme, lightWindows.matches);
+  document.documentElement.dataset.hl = color;
+}
+lightWindows.addEventListener('change', () => { if (S.settings) applyTheme(); });
+
 // ================================================================ ticking clock
 
 function tick() {
@@ -1767,6 +1805,7 @@ function tick() {
   S.settings = st.settings;
   S.meta = st.meta;
   applyLanguage();
+  applyTheme();
   S.prayer = st.prayer;
   S.media = st.media || S.media;
   S.downloads = st.downloads || [];
@@ -1783,6 +1822,7 @@ function tick() {
   api.on('settings', (s) => {
     S.settings = s;
     const redraw = applyLanguage();
+    applyTheme();
     renderCompact();
     if (ui.mode === 'expanded') {
       if (redraw) renderExpanded();

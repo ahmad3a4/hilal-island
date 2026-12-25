@@ -70,6 +70,8 @@ function createDefaults(app) {
     },
     general: {
       language: 'auto', // 'en', 'ar', or 'auto' for the language of Windows
+      theme: THEMES.DEFAULT, // the look of the island, see src/shared/themes.js
+      color: THEMES.DEFAULT_COLOR, // its highlight color
       launchAtStartup: false,
       hideInFullscreen: true,
       timeFormat: '12h',
@@ -81,6 +83,8 @@ function createDefaults(app) {
     },
   };
 }
+
+const THEMES = require('../shared/themes');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -134,6 +138,8 @@ function sanitize(s, d) {
   s.downloads.maxActive = Math.round(clamp(s.downloads.maxActive, 1, 6, d.downloads.maxActive));
   if (typeof s.downloads.folder !== 'string' || !s.downloads.folder) s.downloads.folder = d.downloads.folder;
   if (!['auto', 'en', 'ar'].includes(s.general.language)) s.general.language = 'auto';
+  if (!THEMES.names.includes(s.general.theme)) s.general.theme = THEMES.DEFAULT;
+  if (!THEMES.colors.includes(s.general.color)) s.general.color = THEMES.DEFAULT_COLOR;
   if (!['12h', '24h'].includes(s.general.timeFormat)) s.general.timeFormat = '12h';
   s.general.islandOffset = Math.round(clamp(s.general.islandOffset, 0, 4000, 0));
   s.general.lockPosition = s.general.lockPosition === true;

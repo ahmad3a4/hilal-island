@@ -51,6 +51,15 @@ test('the language follows Windows until you choose one', () => {
   fs.writeFileSync(file, JSON.stringify({ location: london, general: { language: 'xx' } }));
   return before === 'auto' && after === 'ar' && new Settings(app).get().general.language === 'auto';
 });
+test('the island stays black and gold until you choose a theme, and unknown ones are ignored', () => {
+  const look = () => { const g = new Settings(app).get().general; return `${g.theme} ${g.color}`; };
+  fs.writeFileSync(file, JSON.stringify({ location: london }));
+  const before = look();
+  saved({ general: { theme: 'navy', color: 'pink' } });
+  const after = look();
+  fs.writeFileSync(file, JSON.stringify({ general: { theme: 'tartan', color: 7 } }));
+  return before === 'black gold' && after === 'navy pink' && look() === 'black gold';
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;
