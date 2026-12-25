@@ -25,7 +25,7 @@ Hilal puts a small, smooth island at the top of your screen, like the Dynamic Is
 Hilal works offline, has no account and no ads, and sends nothing about you anywhere. It's free and open source.
 
 **What's new in this version:**
-Hilal 1.3.0: a pop-up for the keyboard language (Arabic, English and others) and Caps Lock.
+Hilal 1.4.0: uses less memory, more exact prayer times in Morocco, Jordan and northern summers, and fixes for downloads, brightness and volume.
 
 **Features (one per line):**
 Music controls for any player
@@ -74,7 +74,7 @@ Prayer times, azan and azkar
 يعمل هلال دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل أي شيء عنك. مجاني ومفتوح المصدر.
 
 **الجديد في هذا الإصدار:**
-هلال 1.3.0: نافذة للغة لوحة المفاتيح (العربية والإنجليزية وغيرها) ولـ Caps Lock.
+هلال 1.4.0: ذاكرة أقل، ومواقيت أدقّ في المغرب والأردن وفي صيف البلاد الشمالية، وإصلاحات للتنزيلات والسطوع والصوت.
 
 ## Notes for the certification team (Submission options → Notes for certification)
 

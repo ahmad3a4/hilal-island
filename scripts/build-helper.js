@@ -18,9 +18,11 @@ const TOOLCHAIN = 'stable-x86_64-pc-windows-gnu';
 const target = process.env.CARGO_TARGET_DIR || path.join(os.tmpdir(), 'hilal-helper-build');
 const env = { ...process.env, CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: TOOLCHAIN };
 
+const cargoHome = process.env.CARGO_HOME || path.join(os.homedir(), '.cargo');
+
 /** Rust's tools: where its installer puts them, or anywhere on the PATH. */
 function tool(name) {
-  const file = path.join(process.env.CARGO_HOME || path.join(os.homedir(), '.cargo'), 'bin', `${name}.exe`);
+  const file = path.join(cargoHome, 'bin', `${name}.exe`);
   return fs.existsSync(file) ? file : name;
 }
 
@@ -54,7 +56,8 @@ function flags() {
   const dlltool = path.join(target, 'llvm-dlltool.exe');
   fs.mkdirSync(target, { recursive: true });
   fs.copyFileSync(llvmAr, dlltool);
-  return [`-Cdlltool=${dlltool}`, '-Clinker=rust-lld', '-Clinker-flavor=ld.lld'];
+  // The last one keeps your Windows user name out of the helper: Rust puts the paths of its sources in it.
+  return [`-Cdlltool=${dlltool}`, '-Clinker=rust-lld', '-Clinker-flavor=ld.lld', `--remap-path-prefix=${cargoHome}=cargo`];
 }
 
 function cargo(...args) {
