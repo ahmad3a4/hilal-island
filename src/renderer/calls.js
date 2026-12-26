@@ -5,16 +5,41 @@
 // Loaded before app.js, whose S, ui, E, api and helpers it uses.
 
 // S.call: { name, path, icon, since }, or null.
-const callTime = () => fmtDuration(Math.max(0, Math.floor((Date.now() - S.call.since) / 1000)));
+const callSeconds = () => Math.max(0, Math.floor((Date.now() - S.call.since) / 1000));
+const callTime = () => fmtDuration(callSeconds());
 const callIconHtml = () => (S.call.icon ? `<img src="${S.call.icon}" alt="" />` : ic('phone'));
 
-// The time changes every second, everything around it stays.
+// The circle: the minutes, in a ring that fills up once a minute. A phone until there is a minute to show.
+const CALL_RING = 2 * Math.PI * 13;
+const callRingHtml = () => `<svg class="b-ring" viewBox="0 0 30 30"><circle class="track" cx="15" cy="15" r="13"/><circle class="fill" cx="15" cy="15" r="13" stroke-dasharray="${CALL_RING.toFixed(2)}" stroke-dashoffset="${CALL_RING.toFixed(2)}"/></svg><span class="b-min" dir="ltr"></span>`;
+
+function fillCallRing() {
+  const min = E.bubble.querySelector('.b-min');
+  if (!min) return;
+  const sec = callSeconds();
+  const m = Math.floor(sec / 60);
+  const text = m < 60 ? String(m) : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; // "1:05" after an hour
+  if (min.dataset.text !== text) {
+    min.dataset.text = text;
+    min.innerHTML = m ? text : ic('phone');
+    min.classList.toggle('long', m >= 60);
+    min.classList.toggle('longer', m >= 600);
+  }
+  const fill = E.bubble.querySelector('.fill');
+  fill.style.transition = sec % 60 ? '' : 'none'; // a new minute starts empty, it doesn't run backwards
+  fill.style.strokeDashoffset = (CALL_RING * (1 - (sec % 60) / 60)).toFixed(2);
+}
+
+// The time changes every second, everything around it stays. It follows the seconds of the call: with
+// tick() in app.js it would now and then wait and then jump two.
+let callTimer = null;
 function fillCallTime() {
+  clearTimeout(callTimer);
   if (!S.call) return;
+  callTimer = setTimeout(fillCallTime, 1015 - ((Date.now() - S.call.since) % 1000));
   const now = callTime();
   for (const el of document.querySelectorAll('[data-call-time]')) if (el.textContent !== now) el.textContent = now;
-  const small = E.bubble.querySelector('.b-time');
-  if (small) small.classList.toggle('long', now.length > 5);
+  fillCallRing();
 }
 
 // The call's own sound in the mixer. An app can play through more than one process.
@@ -47,6 +72,7 @@ function callCardHtml() {
 function onCall(call) {
   S.call = call;
   renderCompact();
+  fillCallTime();
   if (ui.mode !== 'expanded') return;
   renderBar();
   updateSound();

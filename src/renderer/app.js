@@ -301,7 +301,6 @@ function setGeometry() {
 new ResizeObserver(() => {
   if (ui.mode === 'compact' && E.compact.offsetWidth) setGeometry();
 }).observe(E.compact);
-new ResizeObserver(() => reportRects()).observe(E.bubble); // wider when a call takes over an hour
 
 // Tells the app where the island (and its bubble) will be, so clicks there reach us and
 // clicks anywhere else in this transparent window pass through to the apps underneath.
@@ -310,7 +309,7 @@ function reportRects() {
   const { w, h } = ui.islandSize;
   const mid = window.innerWidth / 2;
   const island = { x: mid - w / 2, y: 8, w, h };
-  const bubble = E.bubble.classList.contains('show') ? { x: mid + w / 2 + 8, y: 8, w: E.bubble.offsetWidth, h: 36 } : null;
+  const bubble = E.bubble.classList.contains('show') ? { x: mid + w / 2 + 8, y: 8, w: 36, h: 36 } : null;
   api.reportRects({ island, bubble });
 }
 
@@ -489,7 +488,7 @@ function renderBubble(kind) {
   } else if (kind === 'download') {
     html = ringHtml(overallProgress());
   } else if (kind === 'call') {
-    html = '<span class="b-time" dir="ltr" data-call-time></span>';
+    html = callRingHtml();
   } else if (kind === 'countdown') {
     html = ic('moon');
   }
@@ -1852,7 +1851,6 @@ function tick() {
   updateClock();
   syncLyrics();
   renderCompact();
-  fillCallTime();
   if (ui.mode === 'expanded') {
     renderBar();
     if (ui.tab === 'prayer') updatePrayerCountdown();
