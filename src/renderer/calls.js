@@ -1,22 +1,20 @@
 'use strict';
-// Call mode: while you're in a voice call (see native/src/calls.rs) the small island shows the app
-// and how long the call is, and the Sound tab starts with a card for it: mute, how loud the call is,
-// and quieter music. Loaded before app.js, whose S, ui, E, api and helpers it uses.
+// Call mode: while you're in a voice call (see native/src/calls.rs) the circle next to the small
+// island shows how long it is. The island itself stays as it is: your song, its lyrics, a download...
+// The Sound tab starts with a card for the call: mute, how loud it is, and quieter music.
+// Loaded before app.js, whose S, ui, E, api and helpers it uses.
 
 // S.call: { name, path, icon, since }, or null.
 const callTime = () => fmtDuration(Math.max(0, Math.floor((Date.now() - S.call.since) / 1000)));
 const callIconHtml = () => (S.call.icon ? `<img src="${S.call.icon}" alt="" />` : ic('phone'));
-
-function compactCallHtml() {
-  return `<div class="compact call"><span class="c-app">${callIconHtml()}</span><span class="c-title"${auto()}>${esc(S.call.name)}</span><span class="c-gap"></span>`
-    + `${ic('phone')}<span class="c-time" dir="ltr" data-call-time></span></div>`;
-}
 
 // The time changes every second, everything around it stays.
 function fillCallTime() {
   if (!S.call) return;
   const now = callTime();
   for (const el of document.querySelectorAll('[data-call-time]')) if (el.textContent !== now) el.textContent = now;
+  const small = E.bubble.querySelector('.b-time');
+  if (small) small.classList.toggle('long', now.length > 5);
 }
 
 // The call's own sound in the mixer. An app can play through more than one process.

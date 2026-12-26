@@ -301,6 +301,7 @@ function setGeometry() {
 new ResizeObserver(() => {
   if (ui.mode === 'compact' && E.compact.offsetWidth) setGeometry();
 }).observe(E.compact);
+new ResizeObserver(() => reportRects()).observe(E.bubble); // wider when a call takes over an hour
 
 // Tells the app where the island (and its bubble) will be, so clicks there reach us and
 // clicks anywhere else in this transparent window pass through to the apps underneath.
@@ -309,7 +310,7 @@ function reportRects() {
   const { w, h } = ui.islandSize;
   const mid = window.innerWidth / 2;
   const island = { x: mid - w / 2, y: 8, w, h };
-  const bubble = E.bubble.classList.contains('show') ? { x: mid + w / 2 + 8, y: 8, w: 36, h: 36 } : null;
+  const bubble = E.bubble.classList.contains('show') ? { x: mid + w / 2 + 8, y: 8, w: E.bubble.offsetWidth, h: 36 } : null;
   api.reportRects({ island, bubble });
 }
 
@@ -330,9 +331,9 @@ function setMode(mode) {
 }
 
 function contextualTab() {
-  if (S.call) return 'sound';
   if (activeDownloads().length) return 'downloads';
   if (isPlaying()) return 'music';
+  if (S.call) return 'sound';
   return ui.lastTab || 'prayer';
 }
 
@@ -425,7 +426,6 @@ function ringHtml(p) {
 function activities() {
   const list = [];
   if (prayerCountdownActive()) list.push('countdown');
-  if (S.call) list.push('call');
   if (activeDownloads().length) list.push('download');
   if (isPlaying()) list.push('music');
   return list;
@@ -440,8 +440,6 @@ function renderCompact() {
     const np = nextPrayer();
     const fast = currentFast();
     html = `<div class="compact" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(fast && fast.time === np.time ? fast.name : np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
-  } else if (primary === 'call') {
-    html = compactCallHtml();
   } else if (primary === 'download') {
     const ds = activeDownloads();
     const p = overallProgress();
@@ -477,10 +475,10 @@ function renderCompact() {
     if (typeof updateSysReadout === 'function') updateSysReadout();
     if (typeof fillIslandFps === 'function') fillIslandFps();
     fillIslandLyric();
-    fillCallTime();
     if (ui.mode === 'compact') setGeometry();
   }
-  renderBubble(ui.mode === 'compact' ? acts[1] : null);
+  // a call always has the circle, and leaves the island to what you'd see without it
+  renderBubble(ui.mode === 'compact' ? (S.call ? 'call' : acts[1]) : null);
 }
 
 function renderBubble(kind) {
@@ -491,13 +489,14 @@ function renderBubble(kind) {
   } else if (kind === 'download') {
     html = ringHtml(overallProgress());
   } else if (kind === 'call') {
-    html = ic('phone');
+    html = '<span class="b-time" dir="ltr" data-call-time></span>';
   } else if (kind === 'countdown') {
     html = ic('moon');
   }
   if (html !== ui.bubbleHtml) {
     ui.bubbleHtml = html;
     E.bubble.innerHTML = html;
+    fillCallTime();
   }
   E.bubble.dataset.kind = kind || '';
   if (E.bubble.classList.contains('show') !== !!html) {

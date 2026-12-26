@@ -318,12 +318,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .c-pct { font-weight: 700; font-size: 12.5px; color: var(--blue); font-variant-numeric: tabular-nums; }
 .c-progress { position: absolute; left: 16px; right: 16px; bottom: 3px; height: 2px; border-radius: 2px; background: rgb(var(--ink) / 0.08); overflow: hidden; }
 .c-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); border-radius: inherit; transition: width 0.5s linear; }
-/* a voice call: green, like on a phone */
-.c-app { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
-.c-app img { width: 20px; height: 20px; }
-.compact.call > .ic, .c-app .ic, .bubble[data-kind="call"] > .ic { color: var(--green); }
-.compact.call > .ic { width: 13px; height: 13px; margin-inline-end: -3px; }
-.c-time { flex: none; font-family: var(--font-display); font-weight: 600; font-size: 13px; color: var(--green); font-variant-numeric: tabular-nums; }
 .c-idle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 8px rgb(var(--hl-rgb) / 0.7); }
 
 .eq { display: flex; align-items: center; gap: 2.5px; height: 14px; flex: none; }
@@ -348,9 +342,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
   position: absolute;
   top: 8px;
   left: 50%;
-  width: 36px;
+  min-width: 36px;
   height: 36px;
-  border-radius: 50%;
+  padding: 0;
+  border-radius: 18px;
   background: var(--bg);
   box-shadow: 0 0 0 1px rgb(var(--ink) / 0.07), 0 10px 26px rgb(0 0 0 / calc(var(--shade) + 0.1));
   display: grid;
@@ -364,6 +359,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .bubble.show { opacity: 1; scale: 1; pointer-events: auto; }
 .bubble .c-art { width: 24px; height: 24px; border-radius: 50%; }
 .bubble .ring { width: 24px; height: 24px; }
+/* how long a voice call is: green, like on a phone. "1:02:03" makes the circle a little wider */
+.b-time { padding: 0 3px; font-family: var(--font-display); font-weight: 600; font-size: 11px; color: var(--green); font-variant-numeric: tabular-nums; }
+.b-time.long { padding: 0 9px; }
 .bubble > .ic { width: 15px; height: 15px; color: var(--hl); }
 
 /* ---------------------------------------------------------- expanded */

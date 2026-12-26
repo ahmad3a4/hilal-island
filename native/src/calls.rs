@@ -4,7 +4,7 @@ use crate::sound::each_app;
 use crate::util::{lock, send, Alive, Ticker};
 use crate::{json, quiet, win};
 use std::sync::Mutex;
-use windows::Win32::Media::Audio::{eCapture, AudioSessionStateActive};
+use windows::Win32::Media::Audio::{eCapture, eRender, AudioSessionStateActive, EDataFlow};
 
 /// Not WhatsApp or Telegram: they also use the microphone for voice messages.
 const APPS: [&str; 15] = [
@@ -74,10 +74,12 @@ impl Calls {
 
 struct State {
     calls: Calls,
+    /// The processes of the call's app that had the microphone last.
+    voice: Vec<u32>,
     ticker: Option<Ticker>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { calls: Calls::NONE, ticker: None });
+static STATE: Mutex<State> = Mutex::new(State { calls: Calls::NONE, voice: Vec::new(), ticker: None });
 
 pub fn watch(on: bool) {
     let mut s = lock(&STATE);
@@ -102,12 +104,26 @@ pub fn set_quiet_music(on: bool) {
 }
 
 fn tick(alive: &Alive) {
-    let using = apps_with_microphone();
+    let mut using = active(eCapture);
+    using.retain(|(_, path)| for_calls(path));
     let mut s = lock(&STATE);
     if !alive.get() {
         return;
     }
-    match s.calls.look(&using) {
+    let mut apps: Vec<String> = using.iter().map(|(_, path)| path.clone()).collect();
+    // Discord lets go of the microphone while you're muted. You're still in the call as long as
+    // the same process plays the others. (Videos and pings in the app come from another one.)
+    if let Some(app) = s.calls.now.as_ref().filter(|app| !apps.contains(app)) {
+        if active(eRender).iter().any(|(pid, path)| path == app && s.voice.contains(pid)) {
+            apps.push(app.clone());
+        }
+    }
+    let news = s.calls.look(&apps);
+    let voice: Vec<u32> = using.iter().filter(|(_, path)| Some(path) == s.calls.now.as_ref()).map(|(pid, _)| *pid).collect();
+    if !voice.is_empty() {
+        s.voice = voice;
+    }
+    match news {
         Some(News::Started(path)) => {
             let about = win::about(&path);
             let name = if about.description.is_empty() { win::stem(&path) } else { &about.description };
@@ -128,18 +144,17 @@ fn for_calls(path: &str) -> bool {
     APPS.contains(&win::stem(path).to_lowercase().as_str())
 }
 
-fn apps_with_microphone() -> Vec<String> {
-    let mut apps = Vec::new();
-    each_app(eCapture, |session| unsafe {
+/// The processes that record (eCapture) or play (eRender) something now, with their paths.
+fn active(flow: EDataFlow) -> Vec<(u32, String)> {
+    let mut all = Vec::new();
+    each_app(flow, |session| unsafe {
         if session.GetState()? == AudioSessionStateActive {
-            let path = win::path_of(session.GetProcessId()?);
-            if for_calls(&path) && !apps.contains(&path) {
-                apps.push(path);
-            }
+            let pid = session.GetProcessId()?;
+            all.push((pid, win::path_of(pid)));
         }
         Ok(())
     });
-    apps
+    all
 }
 
 #[cfg(test)]
