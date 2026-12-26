@@ -1,6 +1,6 @@
 # Hilal privacy policy
 
-*Last updated: December 25, 2026*
+*Last updated: December 26, 2026*
 
 Hilal is a Dynamic Island for Windows. It runs on your PC, and the developer receives no data from it. One optional feature, lyrics, sends song titles to a lyrics site. It is off until you turn it on (see below).
 
@@ -36,6 +36,7 @@ If you press **Detect** in Settings → Location, Hilal asks Windows for your po
 ## Microphone, keyboard and other devices
 
 - **Microphone:** Hilal can mute and unmute your microphone, but it never records or listens to it.
+- **Calls:** to show the call you're in, Hilal asks Windows which app is using the microphone, and whether that app still plays sound. It doesn't hear the call or know who is in it, and nothing about it is sent. You can turn this off in Settings → Calls.
 - **Keyboard:** it watches only the volume keys, your mute shortcut, Caps Lock and the typing language, to show them on the island. It never records what you type.
 - **Devices, games and media:** battery levels of Bluetooth devices, the FPS of games and the song that's playing are read only to show them on the island. They are not stored or sent, except for the song if you turn on lyrics.
 

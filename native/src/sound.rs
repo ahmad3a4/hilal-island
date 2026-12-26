@@ -4,7 +4,7 @@ use crate::util::{lock, report, send, spawn, Alive, Ticker};
 use crate::{json, mic, win};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
-use windows::core::{implement, Interface, Result, GUID, PCWSTR};
+use windows::core::{implement, Interface, Result, GUID, PCWSTR, PWSTR};
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::Foundation::S_OK;
@@ -14,7 +14,7 @@ use windows::Win32::Media::Audio::Endpoints::{
 use windows::Win32::Media::Audio::{
     eCapture, eCommunications, eConsole, eRender, AudioSessionStateActive, AudioSessionStateExpired, EDataFlow, ERole, IAudioSessionControl2,
     IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl, ISimpleAudioVolume, MMDeviceEnumerator,
-    AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE,
+    AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE, DEVICE_STATE_ACTIVE,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL, STGM_READ};
 
@@ -187,6 +187,32 @@ pub fn each_session(manager: &IAudioSessionManager2, mut visit: impl FnMut(IAudi
     Ok(())
 }
 
+/// Every app's sound on all devices: what they play (eRender), or what they record (eCapture).
+pub fn each_app(flow: EDataFlow, mut visit: impl FnMut(&IAudioSessionControl2) -> Result<()>) {
+    let all = (|| unsafe {
+        let devices = enumerator()?.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)?;
+        for i in 0..devices.GetCount()? {
+            let one = (|| {
+                let manager: IAudioSessionManager2 = devices.Item(i)?.Activate(CLSCTX_ALL, None)?;
+                each_session(&manager, |session| if is_system(&session) { Ok(()) } else { visit(&session) })
+            })();
+            report("audio device", one);
+        }
+        Ok(())
+    })();
+    report("audio devices", all);
+}
+
+/// Text that Windows made for us to keep, and to free.
+pub fn own_text(p: PWSTR) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    let text = unsafe { p.to_string() }.unwrap_or_default();
+    unsafe { CoTaskMemFree(Some(p.0.cast_const().cast())) };
+    text
+}
+
 pub fn is_system(session: &IAudioSessionControl2) -> bool {
     unsafe { session.IsSystemSoundsSession() == S_OK }
 }
@@ -251,9 +277,7 @@ fn name_of(session: &IAudioSessionControl2, pid: u32, path: &str, descriptions: 
             return description.clone();
         }
     }
-    if let Ok(p) = unsafe { session.GetDisplayName() } {
-        let given = if p.is_null() { String::new() } else { unsafe { p.to_string() }.unwrap_or_default() };
-        unsafe { CoTaskMemFree(Some(p.0.cast_const().cast())) };
+    if let Ok(given) = unsafe { session.GetDisplayName() }.map(own_text) {
         if !given.is_empty() && !given.starts_with('@') {
             return given;
         }

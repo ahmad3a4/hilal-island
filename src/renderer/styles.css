@@ -297,7 +297,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 }
 
 /* ----------------------------------------------------------- compact */
-.layer-compact { height: 36px; width: max-content; }
+/* A full island (song, FPS, CPU) stops growing here. The title or lyric line gets shorter then,
+   so the picture and the numbers always stay whole. */
+.layer-compact { height: 36px; width: max-content; max-width: 540px; }
 .compact { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 12px; white-space: nowrap; }
 .compact.idle { gap: 8px; }
 .c-art { width: 22px; height: 22px; border-radius: 6px; background: var(--art) center / cover no-repeat; flex: none; display: grid; place-items: center; color: var(--text-3); }
@@ -356,6 +358,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .bubble.show { opacity: 1; scale: 1; pointer-events: auto; }
 .bubble .c-art { width: 24px; height: 24px; border-radius: 50%; }
 .bubble .ring { width: 24px; height: 24px; }
+/* a voice call: the minutes, in a ring for the seconds */
+.b-ring { position: absolute; inset: 3px; width: 30px; height: 30px; rotate: -90deg; }
+.b-ring circle { fill: none; stroke: var(--green); stroke-width: 2.6; }
+.b-ring .track { stroke: rgb(var(--green-rgb) / 0.22); }
+.b-ring .fill { stroke-linecap: round; transition: stroke-dashoffset 0.3s ease-out; }
+.b-min { position: relative; top: -1.5px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 13px; line-height: 1; color: var(--strong); font-variant-numeric: tabular-nums; }
+.b-min.long, .b-min:has(.ic) { top: 0; } /* only the big digits sit low in their line */
+.b-min.long { font-size: 9.5px; }
+.b-min.longer { font-size: 8px; }
+.b-min .ic { width: 13px; height: 13px; color: var(--green); }
 .bubble > .ic { width: 15px; height: 15px; color: var(--hl); }
 
 /* ---------------------------------------------------------- expanded */
@@ -364,6 +376,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .status-chip { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0; padding-inline: 10px 12px; border-radius: 14px; background: var(--card); color: var(--text-2); font-size: 12.5px; font-weight: 600; flex: none; }
 .status-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .status-chip.playing .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.status-chip.call .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .status-chip.downloading .dot { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
 .status-chip.prayer .dot { background: var(--hl); box-shadow: 0 0 8px var(--hl); }
 .status-chip.sound .dot { background: var(--strong); box-shadow: 0 0 8px rgb(var(--ink) / 0.7); }
@@ -790,10 +803,12 @@ body[data-corner="top"] .fps-pill { left: 50%; translate: -50% 0; }
 
 /* CPU / GPU readout on the closed island */
 .c-row { display: flex; align-items: center; }
+.c-row > * { flex: none; }
+.c-row > .compact { flex: 0 1 auto; min-width: 0; }
 .c-sys { display: flex; align-items: center; gap: 10px; height: 20px; margin-inline-start: -4px; padding: 0; padding-inline: 10px 14px; border-inline-start: 1px solid rgb(var(--ink) / 0.14); white-space: nowrap; }
 .c-sys > span { display: flex; align-items: baseline; gap: 4px; }
 .c-sys small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-3); }
-.c-sys b { min-width: 30px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.c-sys b { min-width: 33px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .c-sys b.cool { color: var(--green); }
 .c-sys b.warm { color: var(--amber); }
 .c-sys b.hot { color: var(--red); }

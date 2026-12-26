@@ -20,6 +20,7 @@ const S = {
   system: null, // see system.js
   fps: null, // see system.js
   mic: null, // see sound.js
+  call: null, // see calls.js
   playtime: null, // see system.js
 };
 
@@ -284,7 +285,7 @@ function setGeometry() {
     case 'azan': w = 560; h = E.azan.offsetHeight; r = 40; break;
     case 'toast': w = 440; h = E.toast.offsetHeight; r = 28; break;
     case 'osd': w = E.osd.querySelector('.note') ? 236 : 340; h = 44; r = 22; break; // short notes are narrower
-    default: w = clamp(E.compact.offsetWidth, 110, 460); h = 36; r = 18;
+    default: w = Math.max(110, E.compact.offsetWidth); h = 36; r = 18; // styles.css sets the most it can be
   }
   h = Math.min(h, 524);
   E.island.style.width = `${w}px`;
@@ -294,6 +295,12 @@ function setGeometry() {
   ui.islandSize = { w, h };
   reportRects();
 }
+
+// The numbers in the small island (CPU, FPS) change without drawing it again. When one needs
+// more room the island has to follow, or both of its ends would be cut off.
+new ResizeObserver(() => {
+  if (ui.mode === 'compact' && E.compact.offsetWidth) setGeometry();
+}).observe(E.compact);
 
 // Tells the app where the island (and its bubble) will be, so clicks there reach us and
 // clicks anywhere else in this transparent window pass through to the apps underneath.
@@ -325,12 +332,13 @@ function setMode(mode) {
 function contextualTab() {
   if (activeDownloads().length) return 'downloads';
   if (isPlaying()) return 'music';
+  if (S.call) return 'sound';
   return ui.lastTab || 'prayer';
 }
 
 function expand(tab) {
   if (ui.mode === 'azan') return;
-  if (!tab && !cityChosen() && !activeDownloads().length && !isPlaying()) {
+  if (!tab && !cityChosen() && !S.call && !activeDownloads().length && !isPlaying()) {
     askCity();
     return;
   }
@@ -468,7 +476,8 @@ function renderCompact() {
     fillIslandLyric();
     if (ui.mode === 'compact') setGeometry();
   }
-  renderBubble(ui.mode === 'compact' ? acts[1] : null);
+  // a call always has the circle, and leaves the island to what you'd see without it
+  renderBubble(ui.mode === 'compact' ? (S.call ? 'call' : acts[1]) : null);
 }
 
 function renderBubble(kind) {
@@ -478,12 +487,15 @@ function renderBubble(kind) {
     html = art ? `<div class="c-art" style="background-image:url('${art}')"></div>` : ic('music');
   } else if (kind === 'download') {
     html = ringHtml(overallProgress());
+  } else if (kind === 'call') {
+    html = callRingHtml();
   } else if (kind === 'countdown') {
     html = ic('moon');
   }
   if (html !== ui.bubbleHtml) {
     ui.bubbleHtml = html;
     E.bubble.innerHTML = html;
+    fillCallTime();
   }
   E.bubble.dataset.kind = kind || '';
   if (E.bubble.classList.contains('show') !== !!html) {
@@ -497,6 +509,7 @@ function renderBubble(kind) {
 function statusInfo() {
   if (ui.flash && ui.flash.until > Date.now()) return { cls: 'sound', label: ui.flash.label }; // e.g. "Volume 40%"
   if (ui.azan) return { cls: 'prayer', label: tr('Azan') };
+  if (S.call) return { cls: 'call', label: tr('In a call') };
   if (activeDownloads().length) return { cls: 'downloading', label: tr('Downloading') };
   if (isPlaying()) return { cls: 'playing', label: tr('Playing') };
   if (prayerCountdownActive()) return { cls: 'prayer', label: tr('Prayer soon') };
@@ -1010,7 +1023,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [s.lyrics.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [s.lyrics.enabled, s.calls.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -1112,6 +1125,11 @@ function renderSettings(force = false) {
     ] : []),
   ].join(''));
 
+  const calls = section(tr('Calls'), 'phone', [
+    row(tr('Show calls on the island'), tr('Discord, Teams, Zoom and others: the time, mute and volume. Hilal only sees which app uses the microphone'), switchHtml('calls.enabled')),
+    ...(s.calls.enabled ? [row(tr('Quieter music in calls'), tr('Lowers the app that plays, and gives its volume back after'), switchHtml('calls.quietMusic'))] : []),
+  ].join(''));
+
   const fps = S.fps || {};
   const keyboard = section(tr('Keyboard'), 'keyboard', [
     row(tr('Typing language'), tr('A short pop-up when you switch language, like Arabic and English'), switchHtml('keyboard.language')),
@@ -1155,7 +1173,7 @@ function renderSettings(force = false) {
     row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${calls}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1592,7 +1610,7 @@ E.island.addEventListener('lostpointercapture', (e) => endPress(e, true));
 
 function openFromBubble() {
   const kind = E.bubble.dataset.kind;
-  expand(kind === 'music' ? 'music' : kind === 'download' ? 'downloads' : 'prayer');
+  expand({ music: 'music', download: 'downloads', call: 'sound' }[kind] || 'prayer');
 }
 E.bubble.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
@@ -1858,6 +1876,7 @@ function tick() {
   if (st.fps) S.fps = st.fps;
   if (st.devices) S.devices = st.devices;
   if (st.mic) S.mic = st.mic;
+  if (st.call) S.call = st.call;
   for (const [k, v] of Object.entries(st.thumbs || {})) {
     S.thumbs.set(k, v);
     extractColor(k, v);
@@ -1875,9 +1894,11 @@ function tick() {
       else if (ui.tab === 'prayer') renderPrayer();
       else if (ui.tab === 'azkar') syncSettings();
       else if (ui.tab === 'music') refreshMedia();
+      else if (ui.tab === 'sound') updateSound();
       setGeometry();
     }
   });
+  api.on('call', onCall);
   api.on('prayer', (p) => {
     S.prayer = p;
     renderCompact();

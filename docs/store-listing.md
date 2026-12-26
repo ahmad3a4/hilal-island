@@ -16,6 +16,7 @@ Hilal puts a small, smooth island at the top of your screen, like the Dynamic Is
 • Downloads: copy a link and download it from the island, with speed and progress.
 • Sound: a volume pop-up, a mixer for each app, scroll on the island to change the volume, and screen brightness.
 • Microphone: mute with a shortcut you choose, with a small red mic over games while you're muted.
+• Calls: in a Discord, Teams or Zoom call, a small ring shows how long you've been talking. Click it for mute, the volume of the call, and quieter music.
 • Games: an FPS counter in the corner or inside the island, and how long you play each game.
 • System: CPU, GPU, memory, network and disk at a glance.
 • Bluetooth: battery levels of your earbuds and controllers, with a warning when they're low.
@@ -26,7 +27,7 @@ Hilal puts a small, smooth island at the top of your screen, like the Dynamic Is
 Hilal works offline, has no account and no ads, and sends nothing about you anywhere. If you turn on lyrics, it sends the name of the song to lrclib.net to find them. It's free and open source.
 
 **What's new in this version:**
-Hilal 1.5.0: live lyrics, themes and highlight colors, an Arabic interface, and Ramadan mode with countdowns to iftar and suhoor.
+Hilal 1.6.0: call mode. In a voice call, a small ring next to the island shows how long it is, with mute, the volume of the call and quieter music one click away. Also fixed: a full island no longer cuts off the album cover.
 
 **Features (one per line):**
 Music controls for any player
@@ -36,6 +37,7 @@ English and Arabic interface
 Download links from the island
 Volume pop-up and per-app sound mixer
 Microphone mute shortcut
+Call timer with mute and volume
 FPS counter for games
 Play-time tracker
 CPU, GPU, memory and network monitor
@@ -69,6 +71,7 @@ Prayer times, azan and azkar
 • التنزيلات: انسخ رابطاً ونزّله من الجزيرة، مع السرعة والتقدّم.
 • الصوت: نافذة لمستوى الصوت، ومازج صوت لكل تطبيق، وتغيير الصوت بالتمرير على الجزيرة، وسطوع الشاشة.
 • الميكروفون: كتم الصوت باختصارٍ تختاره، مع ميكروفون أحمر صغير فوق الألعاب وأنت مكتوم.
+• المكالمات: أثناء مكالمة في Discord أو Teams أو Zoom تعرض حلقةٌ صغيرة مدة المكالمة. اضغطها للكتم ولصوت المكالمة ولموسيقى أهدأ.
 • الألعاب: عدّاد إطارات في الزاوية أو داخل الجزيرة، ومدة لعبك لكل لعبة.
 • النظام: المعالج وكرت الشاشة والذاكرة والشبكة والأقراص بنظرة.
 • البلوتوث: بطاريات السماعات وأذرع التحكم، مع تنبيهٍ حين تنخفض.
@@ -79,13 +82,14 @@ Prayer times, azan and azkar
 يعمل هلال دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل أي شيء عنك. وإذا شغّلت كلمات الأغاني يرسل اسم الأغنية إلى lrclib.net ليجدها. مجاني ومفتوح المصدر.
 
 **الجديد في هذا الإصدار:**
-هلال 1.5.0: كلمات الأغاني مباشرةً، وسمات وألوان، وواجهة عربية، ووضع رمضان مع عدٍّ تنازلي للإفطار ونهاية السحور.
+هلال 1.6.0: وضع المكالمات. أثناء المكالمة الصوتية تعرض حلقةٌ صغيرة بجانب الجزيرة مدّتها، ومعها الكتم وصوت المكالمة وموسيقى أهدأ بضغطة واحدة. وأُصلح أيضًا: لم تعد الجزيرة الممتلئة تقصّ صورة الألبوم.
 
 ## Notes for the certification team (Submission options → Notes for certification)
 
 Hilal is a free, open-source desktop app (https://github.com/ahmad3a4/hilal-island). No account or test login is needed.
 - runFullTrust: it's a Win32 (Electron) app with a small native helper (HilalHelper.exe) for Windows audio, media and device APIs.
 - Keyboard hook: used only while the island is shown, to show the volume pop-up when the volume keys are pressed. It reads no other keys. The microphone mute shortcut is a normal global shortcut that the user picks.
+- Calls: while a known call app (Discord, Teams, Zoom...) uses the microphone, Hilal shows a call timer. It only asks Windows which app that is, never opens the microphone and never records sound.
 - Mouse hook: installed only while the pointer is over the island, so the scroll wheel changes the volume.
 - FPS counter: optional. When the user presses "Allow", Windows asks for administrator approval (UAC) to add the user to the built-in "Performance Log Users" group, which Windows requires to read game frame times (ETW). Nothing else is changed.
 - Location: used only when the user presses Detect in Settings → Location, to calculate prayer times.

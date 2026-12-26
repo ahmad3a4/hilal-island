@@ -13,7 +13,8 @@ function volumeIcon(level, muted) {
 // ---------------------------------------------------------------- Sound tab
 
 function soundApps() {
-  const apps = S.sound.mixer ? [...S.sound.mixer.apps] : null;
+  const inCall = callSounds(); // those have a card of their own
+  const apps = S.sound.mixer ? S.sound.mixer.apps.filter((a) => !inCall.includes(a)) : null;
   // Steady order (by name, system sounds last), so rows don't jump while you use them.
   if (apps) apps.sort((a, b) => (a.system - b.system) || a.name.localeCompare(b.name));
   return apps;
@@ -23,12 +24,12 @@ function soundKey() {
   const m = S.sound.master;
   const b = S.sound.brightness;
   const apps = soundApps();
-  return [m ? `${m.ok}:${m.device}` : 'none', b ? b.supported : 'none',
+  return [callKey(), m ? `${m.ok}:${m.device}` : 'none', b ? b.supported : 'none',
     apps ? apps.map((a) => `${a.pid}:${a.name}:${a.icon ? 1 : 0}`).join('|') : 'loading'].join('~');
 }
 
 function sliderHtml(kind, value, pid) {
-  const label = kind === 'master' ? tr('Volume') : kind === 'brightness' ? tr('Brightness') : tr('App volume');
+  const label = kind === 'master' ? tr('Volume') : kind === 'brightness' ? tr('Brightness') : kind === 'call' ? tr('Call volume') : tr('App volume');
   return `<input class="slider" type="range" min="0" max="100" step="1" value="${value}" data-sound="${kind}"${pid != null ? ` data-pid="${pid}"` : ''} style="--p:${value}%" aria-label="${label}" />`;
 }
 
@@ -53,14 +54,14 @@ function renderSound() {
   const m = S.sound.master;
   const b = S.sound.brightness;
   if (!m || !m.ok) {
-    v.innerHTML = `<div class="empty">${ic('volumeX')}<b>${tr('No sound output')}</b><span>${tr('Connect speakers or headphones and they show up here.')}</span></div>`;
+    v.innerHTML = `${callCardHtml()}<div class="empty">${ic('volumeX')}<b>${tr('No sound output')}</b><span>${tr('Connect speakers or headphones and they show up here.')}</span></div>`;
     return;
   }
   const vol = pct(m.level);
   const apps = soundApps();
   const rows = !apps ? `<div class="mx-empty">${tr('Looking for apps...')}</div>`
     : apps.length ? apps.map(appRowHtml).join('') : `<div class="mx-empty">${tr('No app is using sound right now.')}</div>`;
-  v.innerHTML = `<div class="sound">
+  v.innerHTML = `<div class="sound">${callCardHtml()}
     <div class="snd-card">
       <div class="snd-row">
         <button class="snd-btn${m.muted ? ' off' : ''}" data-act="sound-mute" title="${m.muted ? tr('Unmute') : tr('Mute')}">${ic(volumeIcon(m.level, m.muted))}</button>
@@ -108,6 +109,7 @@ function updateSound() {
   }
   const b = S.sound.brightness;
   if (b && b.supported) setSlider('brightness', null, b.level);
+  if (S.call) setSlider('call', null, callVolume());
   for (const a of soundApps() || []) {
     const pid = a.system ? 0 : a.pid;
     setSlider('app', pid, pct(a.volume));
@@ -188,6 +190,12 @@ function flushSound() {
   } else if (p.kind === 'brightness') {
     api.sound('brightness', p.value);
     if (S.sound.brightness) S.sound.brightness.level = p.value;
+  } else if (p.kind === 'call') {
+    for (const a of callSounds()) {
+      api.sound('app', p.value / 100, a.pid);
+      a.volume = p.value / 100;
+      if (p.value > 0) a.muted = false;
+    }
   } else if (p.kind === 'app') {
     api.sound('app', p.value / 100, p.pid);
     const a = (S.sound.mixer ? S.sound.mixer.apps : []).find((x) => (x.system ? 0 : x.pid) === Number(p.pid));
@@ -367,6 +375,7 @@ api.on('mic', (m) => {
     if (typeof updateFps === 'function') updateFps(); // and over a game
   }
   if (ui.mode === 'expanded' && ui.tab === 'settings') renderSettings(true);
+  updateSound(); // the button in a call
   // Your own press (shortcut, tray or button): say what happened.
   if (['key', 'tray', 'island'].includes(m.source)) {
     showHud('mic', 0, !!m.muted);

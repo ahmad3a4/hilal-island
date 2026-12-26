@@ -94,7 +94,7 @@ let quitting = false;
 let demoNoMedia = false;
 let demoSound = false; // screenshots: sample mixer instead of this PC's apps
 let demoSystem = null; // screenshots: sample system readings
-const state = { media: { current: null, sessions: [] }, sound: { master: null, brightness: null }, uiMode: 'compact', fullscreen: false, azan: null, hiddenByUser: false, forceShow: false, uiBusy: false };
+const state = { media: { current: null, sessions: [] }, call: null, sound: { master: null, brightness: null }, uiMode: 'compact', fullscreen: false, azan: null, hiddenByUser: false, forceShow: false, uiBusy: false };
 const thumbs = new Map();
 
 const send = (channel, data) => {
@@ -502,6 +502,7 @@ function sendLiveState() {
   for (const [key, data] of thumbs) send('thumb', { key, data });
   send('media', state.media);
   send('devices', state.devices);
+  send('call', state.call);
   sendMic();
   if (state.sound.master) send('sound:volume', state.sound.master);
   if (state.sound.brightness) send('brightness', state.sound.brightness);
@@ -509,6 +510,37 @@ function sendLiveState() {
 
 function toggleMic(source) {
   if (helper) helper.send('mictoggle', source);
+}
+
+// --------------------------------------------------------------------- calls
+
+function syncCallWatch() {
+  if (!helper) return;
+  const c = settings.get().calls;
+  const want = !DEMO && c.enabled;
+  helper.send('quietmusic', want && c.quietMusic ? '1' : '0');
+  helper.send('callwatch', want ? '1' : '0');
+}
+
+let lastCall = null; // { path, since, ended }
+async function onCallMessage(msg) {
+  if (!msg.on) {
+    if (state.call) {
+      activity('call ended');
+      lastCall = { path: state.call.path, since: state.call.since, ended: Date.now() };
+    }
+    state.call = null;
+    send('call', null);
+    return;
+  }
+  // Lost for a moment (the connection, or our helper)? Then it's still the same call.
+  const again = lastCall && lastCall.path === msg.path && Date.now() - lastCall.ended < 15e3;
+  const call = { name: msg.name, path: msg.path, icon: '', since: again ? lastCall.since : Date.now() - (Number(msg.ago) || 0) };
+  state.call = call;
+  activity(`in a call: ${msg.name}`);
+  send('call', call);
+  call.icon = await appIcon(msg.path);
+  if (state.call === call && call.icon) send('call', call);
 }
 
 // ------------------------------------------------------------------ keyboard
@@ -937,6 +969,7 @@ function registerIpc() {
       fps: { ...fpsState, requested: settings.get().system.fpsRequested, inGames: settings.get().system.fpsInGames },
       devices: state.devices,
       mic: { ...(state.mic || { ok: false, muted: false, device: '' }), shortcutOk: micShortcutOk },
+      call: state.call,
     };
   });
 
@@ -1207,6 +1240,8 @@ async function start() {
     if (soundWatching) helper.send('mixerwatch', '1');
     if (sysTimer) helper.send('sysmon', '1');
     helper.send('micget');
+    if (state.call) onCallMessage({ on: false });
+    syncCallWatch();
     syncKeyboardWatch(true);
     syncClipboardWatch(true);
     fpsOn = false;
@@ -1227,6 +1262,7 @@ async function start() {
   helper.on('peaks', (msg) => { if (!demoSound) send('sound:peaks', msg); });
   helper.on('devices', (msg) => onDevices(msg.list || []));
   helper.on('clipboard', onCopied);
+  helper.on('call', onCallMessage);
   helper.on('kbd', (msg) => {
     const k = settings.get().keyboard;
     if ((msg.what === 'lang' && k.language) || (msg.what === 'caps' && k.capsLock)) send('kbd', msg);
@@ -1302,6 +1338,7 @@ async function start() {
     if (patch.general && 'volumeHud' in patch.general) syncVolumeKeys();
     if (patch.general && 'scrollVolume' in patch.general) syncWheelZone();
     if (patch.keyboard) syncKeyboardWatch();
+    if (patch.calls) syncCallWatch();
     if (patch.mic) {
       syncMicShortcut();
       if ('overlay' in patch.mic) updateVisibility();
