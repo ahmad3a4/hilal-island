@@ -284,7 +284,7 @@ function setGeometry() {
     case 'azan': w = 560; h = E.azan.offsetHeight; r = 40; break;
     case 'toast': w = 440; h = E.toast.offsetHeight; r = 28; break;
     case 'osd': w = E.osd.querySelector('.note') ? 236 : 340; h = 44; r = 22; break; // short notes are narrower
-    default: w = clamp(E.compact.offsetWidth, 110, 460); h = 36; r = 18;
+    default: w = Math.max(110, E.compact.offsetWidth); h = 36; r = 18; // styles.css sets the most it can be
   }
   h = Math.min(h, 524);
   E.island.style.width = `${w}px`;
@@ -294,6 +294,12 @@ function setGeometry() {
   ui.islandSize = { w, h };
   reportRects();
 }
+
+// The numbers in the small island (CPU, FPS) change without drawing it again. When one needs
+// more room the island has to follow, or both of its ends would be cut off.
+new ResizeObserver(() => {
+  if (ui.mode === 'compact' && E.compact.offsetWidth) setGeometry();
+}).observe(E.compact);
 
 // Tells the app where the island (and its bubble) will be, so clicks there reach us and
 // clicks anywhere else in this transparent window pass through to the apps underneath.

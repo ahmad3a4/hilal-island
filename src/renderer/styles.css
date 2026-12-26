@@ -297,7 +297,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 }
 
 /* ----------------------------------------------------------- compact */
-.layer-compact { height: 36px; width: max-content; }
+/* A full island (song, FPS, CPU) stops growing here. The title or lyric line gets shorter then,
+   so the picture and the numbers always stay whole. */
+.layer-compact { height: 36px; width: max-content; max-width: 540px; }
 .compact { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 12px; white-space: nowrap; }
 .compact.idle { gap: 8px; }
 .c-art { width: 22px; height: 22px; border-radius: 6px; background: var(--art) center / cover no-repeat; flex: none; display: grid; place-items: center; color: var(--text-3); }
@@ -790,10 +792,12 @@ body[data-corner="top"] .fps-pill { left: 50%; translate: -50% 0; }
 
 /* CPU / GPU readout on the closed island */
 .c-row { display: flex; align-items: center; }
+.c-row > * { flex: none; }
+.c-row > .compact { flex: 0 1 auto; min-width: 0; }
 .c-sys { display: flex; align-items: center; gap: 10px; height: 20px; margin-inline-start: -4px; padding: 0; padding-inline: 10px 14px; border-inline-start: 1px solid rgb(var(--ink) / 0.14); white-space: nowrap; }
 .c-sys > span { display: flex; align-items: baseline; gap: 4px; }
 .c-sys small { font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-3); }
-.c-sys b { min-width: 30px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.c-sys b { min-width: 33px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .c-sys b.cool { color: var(--green); }
 .c-sys b.warm { color: var(--amber); }
 .c-sys b.hot { color: var(--red); }
