@@ -73,7 +73,7 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 - **Scroll on the island** to change the volume, or hold **Shift** while scrolling to change the brightness.
 - Brightness works on laptop screens and on most external monitors (through DDC/CI, which some monitors have to switch on in their own menu).
 - **Mute your microphone everywhere** with **Ctrl+Alt+K**, or any key combination you choose (Settings → Microphone → Change, then press your keys): Discord, games and browsers all go quiet at once. A red mic stays on the island while you're muted, also in the corner of fullscreen games, with a short tone when it changes.
-- **Voice calls.** While you're in a call in Discord, Teams, Zoom, Skype, Slack, Webex, TeamSpeak or Mumble, a small circle next to the island shows how long the call is, and your song or lyrics stay where they are. Click the circle to mute your microphone, change how loud the call is, or have your music play quieter until the call ends. Settings → *Calls* turns it off. Calls in a browser aren't noticed.
+- **Voice calls.** While you're in a call in Discord, Teams, Zoom, Slack, Webex, TeamSpeak or Mumble, a small circle next to the island shows the minutes, in a ring that fills up once a minute, and your song or lyrics stay where they are. Click the circle to mute your microphone, change how loud the call is, or have your music play quieter until the call ends. Settings → *Calls* turns it off. Calls in a browser, WhatsApp or Telegram aren't noticed.
 
 <img src="docs/screenshots/volume.png" width="60%" alt="The volume and brightness pop-ups on the island" />
 
@@ -130,6 +130,7 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 | Move it up or down | Drag the island. Settings → *Position* puts it back, and *Lock position* keeps it in place |
 | Change the volume | Scroll on the island (hold Shift for brightness), or use the volume keys |
 | Mute your microphone | Ctrl+Alt+K, or the tray icon |
+| Change the volume of a call | Click the circle next to the island |
 | See your keyboard language | Switch with Alt+Shift: the island shows ع العربية or EN English (and Caps Lock) |
 | Pause the pop-ups for a while | Tray icon → *Pause reminders for 1 hour* |
 | Stop the azan | The **إيقاف الأذان** button, or the tray icon |

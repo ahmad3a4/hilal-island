@@ -1,6 +1,6 @@
 # Hilal privacy policy
 
-*Last updated: December 25, 2026*
+*Last updated: December 26, 2026*
 
 Hilal is a Dynamic Island for Windows. It runs on your PC, and the developer receives no data from it. One optional feature, lyrics, sends song titles to a lyrics site. It is off until you turn it on (see below).
 

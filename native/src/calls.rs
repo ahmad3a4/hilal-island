@@ -16,7 +16,7 @@ const APPS: [&str; 15] = [
     "ms-teams_modulehost",
     "teams",
     "zoom",
-    "skype",
+    "aomhost64", // Zoom's helper for sound
     "slack",
     "webex",
     "ciscocollabhost",
