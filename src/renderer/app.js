@@ -20,6 +20,7 @@ const S = {
   system: null, // see system.js
   fps: null, // see system.js
   mic: null, // see sound.js
+  call: null, // see calls.js
   playtime: null, // see system.js
 };
 
@@ -329,6 +330,7 @@ function setMode(mode) {
 }
 
 function contextualTab() {
+  if (S.call) return 'sound';
   if (activeDownloads().length) return 'downloads';
   if (isPlaying()) return 'music';
   return ui.lastTab || 'prayer';
@@ -336,7 +338,7 @@ function contextualTab() {
 
 function expand(tab) {
   if (ui.mode === 'azan') return;
-  if (!tab && !cityChosen() && !activeDownloads().length && !isPlaying()) {
+  if (!tab && !cityChosen() && !S.call && !activeDownloads().length && !isPlaying()) {
     askCity();
     return;
   }
@@ -423,6 +425,7 @@ function ringHtml(p) {
 function activities() {
   const list = [];
   if (prayerCountdownActive()) list.push('countdown');
+  if (S.call) list.push('call');
   if (activeDownloads().length) list.push('download');
   if (isPlaying()) list.push('music');
   return list;
@@ -437,6 +440,8 @@ function renderCompact() {
     const np = nextPrayer();
     const fast = currentFast();
     html = `<div class="compact" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(fast && fast.time === np.time ? fast.name : np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
+  } else if (primary === 'call') {
+    html = compactCallHtml();
   } else if (primary === 'download') {
     const ds = activeDownloads();
     const p = overallProgress();
@@ -472,6 +477,7 @@ function renderCompact() {
     if (typeof updateSysReadout === 'function') updateSysReadout();
     if (typeof fillIslandFps === 'function') fillIslandFps();
     fillIslandLyric();
+    fillCallTime();
     if (ui.mode === 'compact') setGeometry();
   }
   renderBubble(ui.mode === 'compact' ? acts[1] : null);
@@ -484,6 +490,8 @@ function renderBubble(kind) {
     html = art ? `<div class="c-art" style="background-image:url('${art}')"></div>` : ic('music');
   } else if (kind === 'download') {
     html = ringHtml(overallProgress());
+  } else if (kind === 'call') {
+    html = ic('phone');
   } else if (kind === 'countdown') {
     html = ic('moon');
   }
@@ -503,6 +511,7 @@ function renderBubble(kind) {
 function statusInfo() {
   if (ui.flash && ui.flash.until > Date.now()) return { cls: 'sound', label: ui.flash.label }; // e.g. "Volume 40%"
   if (ui.azan) return { cls: 'prayer', label: tr('Azan') };
+  if (S.call) return { cls: 'call', label: tr('In a call') };
   if (activeDownloads().length) return { cls: 'downloading', label: tr('Downloading') };
   if (isPlaying()) return { cls: 'playing', label: tr('Playing') };
   if (prayerCountdownActive()) return { cls: 'prayer', label: tr('Prayer soon') };
@@ -1016,7 +1025,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [s.lyrics.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [s.lyrics.enabled, s.calls.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -1118,6 +1127,11 @@ function renderSettings(force = false) {
     ] : []),
   ].join(''));
 
+  const calls = section(tr('Calls'), 'phone', [
+    row(tr('Show calls on the island'), tr('Discord, Teams, Zoom and others: the time, mute and volume. Hilal only sees which app uses the microphone'), switchHtml('calls.enabled')),
+    ...(s.calls.enabled ? [row(tr('Quieter music in calls'), tr('Lowers the app that plays, and gives its volume back after'), switchHtml('calls.quietMusic'))] : []),
+  ].join(''));
+
   const fps = S.fps || {};
   const keyboard = section(tr('Keyboard'), 'keyboard', [
     row(tr('Typing language'), tr('A short pop-up when you switch language, like Arabic and English'), switchHtml('keyboard.language')),
@@ -1161,7 +1175,7 @@ function renderSettings(force = false) {
     row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
   ].join(''));
 
-  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
+  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${calls}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
   const sc = v.querySelector('.settings');
   sc.scrollTop = scroll;
   if (ui.sheet) {
@@ -1598,7 +1612,7 @@ E.island.addEventListener('lostpointercapture', (e) => endPress(e, true));
 
 function openFromBubble() {
   const kind = E.bubble.dataset.kind;
-  expand(kind === 'music' ? 'music' : kind === 'download' ? 'downloads' : 'prayer');
+  expand({ music: 'music', download: 'downloads', call: 'sound' }[kind] || 'prayer');
 }
 E.bubble.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
@@ -1839,6 +1853,7 @@ function tick() {
   updateClock();
   syncLyrics();
   renderCompact();
+  fillCallTime();
   if (ui.mode === 'expanded') {
     renderBar();
     if (ui.tab === 'prayer') updatePrayerCountdown();
@@ -1864,6 +1879,7 @@ function tick() {
   if (st.fps) S.fps = st.fps;
   if (st.devices) S.devices = st.devices;
   if (st.mic) S.mic = st.mic;
+  if (st.call) S.call = st.call;
   for (const [k, v] of Object.entries(st.thumbs || {})) {
     S.thumbs.set(k, v);
     extractColor(k, v);
@@ -1881,9 +1897,11 @@ function tick() {
       else if (ui.tab === 'prayer') renderPrayer();
       else if (ui.tab === 'azkar') syncSettings();
       else if (ui.tab === 'music') refreshMedia();
+      else if (ui.tab === 'sound') updateSound();
       setGeometry();
     }
   });
+  api.on('call', onCall);
   api.on('prayer', (p) => {
     S.prayer = p;
     renderCompact();

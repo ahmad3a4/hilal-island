@@ -56,6 +56,10 @@ function createDefaults(app) {
       island: true, // the line being sung on the closed island
       panel: true, // all of them in the Music tab
     },
+    calls: {
+      enabled: true, // show the voice call you're in (Discord, Teams, Zoom...), from which app uses the microphone
+      quietMusic: false, // lower the music during a call
+    },
     keyboard: {
       language: true, // a pop-up when you switch typing language
       capsLock: true, // and when Caps Lock goes on or off
@@ -163,6 +167,8 @@ function sanitize(s, d) {
   s.lyrics.otherApps = s.lyrics.otherApps === true;
   s.lyrics.island = s.lyrics.island !== false;
   s.lyrics.panel = s.lyrics.panel !== false;
+  s.calls.enabled = s.calls.enabled !== false;
+  s.calls.quietMusic = s.calls.quietMusic === true;
   s.keyboard.language = s.keyboard.language !== false;
   s.keyboard.capsLock = s.keyboard.capsLock !== false;
   s.mic.overlay = s.mic.overlay !== false;

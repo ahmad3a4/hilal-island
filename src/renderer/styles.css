@@ -318,6 +318,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .c-pct { font-weight: 700; font-size: 12.5px; color: var(--blue); font-variant-numeric: tabular-nums; }
 .c-progress { position: absolute; left: 16px; right: 16px; bottom: 3px; height: 2px; border-radius: 2px; background: rgb(var(--ink) / 0.08); overflow: hidden; }
 .c-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); border-radius: inherit; transition: width 0.5s linear; }
+/* a voice call: green, like on a phone */
+.c-app { width: 20px; height: 20px; flex: none; display: grid; place-items: center; }
+.c-app img { width: 20px; height: 20px; }
+.compact.call > .ic, .c-app .ic, .bubble[data-kind="call"] > .ic { color: var(--green); }
+.compact.call > .ic { width: 13px; height: 13px; margin-inline-end: -3px; }
+.c-time { flex: none; font-family: var(--font-display); font-weight: 600; font-size: 13px; color: var(--green); font-variant-numeric: tabular-nums; }
 .c-idle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 8px rgb(var(--hl-rgb) / 0.7); }
 
 .eq { display: flex; align-items: center; gap: 2.5px; height: 14px; flex: none; }
@@ -366,6 +372,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .status-chip { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0; padding-inline: 10px 12px; border-radius: 14px; background: var(--card); color: var(--text-2); font-size: 12.5px; font-weight: 600; flex: none; }
 .status-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
 .status-chip.playing .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.status-chip.call .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .status-chip.downloading .dot { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
 .status-chip.prayer .dot { background: var(--hl); box-shadow: 0 0 8px var(--hl); }
 .status-chip.sound .dot { background: var(--strong); box-shadow: 0 0 8px rgb(var(--ink) / 0.7); }

@@ -16,6 +16,7 @@
     Downloading: 'جارٍ التنزيل',
     Playing: 'قيد التشغيل',
     'Prayer soon': 'اقتربت الصلاة',
+    'In a call': 'في مكالمة',
     Idle: 'جاهز',
     'Second activity': 'النشاط الثاني',
 
@@ -129,6 +130,8 @@
     // sound
     Volume: 'مستوى الصوت',
     'App volume': 'صوت التطبيق',
+    'Call volume': 'صوت المكالمة',
+    'It goes back to normal after': 'تعود كما كانت بعدها',
     Brightness: 'السطوع',
     'Built-in screen': 'الشاشة المدمجة',
     Monitor: 'الشاشة',
@@ -336,6 +339,12 @@
       'تعرض الجزيرة مستوى الصوت عند ضغط مفاتيح الصوت، بدلًا من مؤشر ويندوز',
     'Scroll to change the volume': 'تغيير الصوت بعجلة الفأرة',
     'Scroll on the island; hold Shift to change the screen brightness': 'مرّر فوق الجزيرة، واضغط Shift معها لتغيير سطوع الشاشة',
+    Calls: 'المكالمات',
+    'Show calls on the island': 'إظهار المكالمات على الجزيرة',
+    'Discord, Teams, Zoom and others: the time, mute and volume. Hilal only sees which app uses the microphone':
+      'Discord وTeams وZoom وغيرها: المدة والكتم والصوت. يرى هلال فقط أي تطبيق يستخدم الميكروفون',
+    'Quieter music in calls': 'موسيقى أهدأ في المكالمات',
+    'Lowers the app that plays, and gives its volume back after': 'يخفض صوت التطبيق الذي يشغّلها، ثم يعيده بعد المكالمة',
     Keyboard: 'لوحة المفاتيح',
     'Typing language': 'لغة الكتابة',
     'A short pop-up when you switch language, like Arabic and English': 'تنبيه قصير عند تبديل اللغة، كالعربية والإنجليزية',

@@ -69,6 +69,15 @@ test('lyrics stay off until you turn them on, also in a damaged file', () => {
   fs.writeFileSync(file, JSON.stringify({ lyrics: { enabled: true, island: false } }));
   return before === 'false false true true' && odd === before && look() === 'true false false true';
 });
+test('calls are shown and leave your music alone until you say so, also in a damaged file', () => {
+  saved({ general: {} });
+  const look = () => { const c = new Settings(app).get().calls; return `${c.enabled} ${c.quietMusic}`; };
+  const before = look();
+  fs.writeFileSync(file, JSON.stringify({ calls: { enabled: 'x', quietMusic: 'yes' } }));
+  const odd = look();
+  fs.writeFileSync(file, JSON.stringify({ calls: { enabled: false, quietMusic: true } }));
+  return before === 'true false' && odd === before && look() === 'false true';
+});
 test('choosing a city confirms it, for good', () => {
   saved({ location: london });
   const l = new Settings(app).get().location;

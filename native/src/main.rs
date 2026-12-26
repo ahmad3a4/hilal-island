@@ -7,6 +7,7 @@
 
 mod bluetooth;
 mod brightness;
+mod calls;
 mod clipboard;
 mod foreground;
 mod fps;
@@ -18,6 +19,7 @@ mod location;
 mod media;
 mod mic;
 mod muter;
+mod quiet;
 mod sony;
 mod sound;
 mod system;
@@ -40,6 +42,7 @@ fn main() {
         SetErrorMode(SEM_FAILCRITICALERRORS);
     }
     muter::recover_from_crash();
+    quiet::recover();
     media::start();
     sound::start();
     mic::attach();
@@ -67,8 +70,9 @@ fn main() {
         }
     }
 
-    // Never leave other apps muted, or a trace running.
+    // Never leave other apps muted or quiet, or a trace running.
     muter::unmute_all();
+    quiet::give_back();
     fps::watch(false);
     std::process::exit(0);
 }
@@ -113,6 +117,8 @@ fn handle(line: &str) -> Outcome {
         "micget" => mic::report("query"),
         "micmute" => mic::set(on, third.unwrap_or("island")),
         "mictoggle" => mic::toggle(if arg.is_empty() { "key" } else { arg }),
+        "callwatch" => calls::watch(on),
+        "quietmusic" => calls::set_quiet_music(on),
         "kbdwatch" => keyboard::watch(on),
         "kbdget" => keyboard::report(),
         "clipwatch" => clipboard::watch(on),

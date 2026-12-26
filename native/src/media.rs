@@ -267,6 +267,13 @@ pub fn seek(id: &str, seconds: f64) -> Result<()> {
 
 /// Pauses everything that is playing and says which apps were paused, so they can be resumed
 /// after the azan.
+/// The apps that are playing now, by the names Windows has for them.
+pub fn playing() -> Vec<String> {
+    let all = MANAGER.get().and_then(|m| sessions(m).ok()).unwrap_or_default();
+    let is_playing = |s: &Session| Ok::<_, windows::core::Error>(s.GetPlaybackInfo()?.PlaybackStatus()? == Status::Playing);
+    all.into_iter().filter(|(s, ..)| is_playing(s).unwrap_or(false)).map(|(_, _, aumid)| aumid).collect()
+}
+
 pub fn pause_all() {
     let mut paused = Vec::new();
     for (s, _, aumid) in MANAGER.get().and_then(|m| report("pause", sessions(m))).unwrap_or_default() {

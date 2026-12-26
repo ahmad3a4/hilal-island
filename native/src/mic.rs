@@ -1,13 +1,13 @@
 //! Mutes the microphone itself (the default recording device, for apps and for calls), so every
 //! app goes quiet at once. Reports changes made anywhere, e.g. in Windows' own settings.
 use crate::json;
-use crate::sound::{enumerator, friendly_name, OURS};
+use crate::sound::{enumerator, friendly_name, own_text, OURS};
 use crate::util::{self, lock, send, spawn};
 use std::sync::Mutex;
 use windows::core::{implement, Result};
 use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl};
 use windows::Win32::Media::Audio::{eCapture, eCommunications, eConsole, IMMDeviceEnumerator, AUDIO_VOLUME_NOTIFICATION_DATA};
-use windows::Win32::System::Com::{CoTaskMemFree, CLSCTX_ALL};
+use windows::Win32::System::Com::CLSCTX_ALL;
 
 struct State {
     devices: Option<IMMDeviceEnumerator>,
@@ -36,9 +36,7 @@ pub fn attach() {
             for role in [eConsole, eCommunications] {
                 // An error only means that there is no microphone for this role.
                 let _ = unsafe { devices.GetDefaultAudioEndpoint(eCapture, role) }.and_then(|device| unsafe {
-                    let p = device.GetId()?;
-                    let id = p.to_string().unwrap_or_default();
-                    CoTaskMemFree(Some(p.0.cast_const().cast()));
+                    let id = own_text(device.GetId()?);
                     if s.microphones.iter().any(|(known, ..)| *known == id) {
                         return Ok(());
                     }
