@@ -55,7 +55,7 @@ Prayer times, azan and azkar
 
 **Support contact:** https://github.com/ahmad3a4/hilal-island/issues
 
-**Screenshots:** the ten 1920x1080 images in `docs/store-screenshots/` (made by `scripts/store-screenshots.ps1`).
+**Screenshots:** the ten 1920x1080 images in `docs/store-screenshots/en/` for English, and the ten in `docs/store-screenshots/ar/` for Arabic (made by `npm run store-pictures`).
 
 ## Arabic (ar-sa)
 

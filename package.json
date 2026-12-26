@@ -40,7 +40,8 @@
     "test:downloads": "node scripts/test-downloads.js",
     "test:lyrics": "node scripts/test-lyrics.js",
     "test:helper": "node scripts/build-helper.js --test",
-    "dist:store": "node scripts/build-store.js"
+    "dist:store": "node scripts/build-store.js",
+    "store-pictures": "node scripts/store-screenshots.js"
   },
   "devDependencies": {
     "electron": "44.13.3",
