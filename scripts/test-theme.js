@@ -115,7 +115,7 @@ for (const t of themes) {
 report(`texts can be read in all ${themes.length * THEMES.colors.length} looks (${checked} pairs, lowest ${lowest.toFixed(1)}:1)`, weak);
 
 // ---- colors that a theme can't change
-const FIXED = ['.c-progress > i', '.ftile', '.dl-bar > i', '.dl-bar.done > i', '.switch::after', '.range::-webkit-slider-thumb', '.fps-pill'];
+const FIXED = ['.c-progress > i', '.ftile', '.dl-bar > i', '.dl-bar.done > i', '.switch::after', '.range::-webkit-slider-thumb', '.slider::-webkit-slider-thumb', '.fps-pill'];
 const rules = css.slice(css.indexOf('* { box-sizing'));
 const stuck = [];
 for (const line of rules.split('\n')) {

@@ -195,6 +195,25 @@ async function photograph(lang) {
   await look({ theme: 'black', color: 'gold' });
   await music(false);
 
+  // the pets, each doing something else
+  const live = async (pet, { near = false, busy = false, song = false, secs = 0 } = {}) => {
+    await look({ pet });
+    if (song) { say('thumb', { key: 'demo-cover', data: COVER }); say('media', media(t)); } else say('media', { current: null, sessions: [] });
+    call(secs);
+    await run(`pet.surprise = null; pet.nextSurprise = Infinity; pet.lovedUntil = 0; pet.busy = ${busy}; pet.cpu = ${busy ? 88 : 12}; pet.seen = ${near ? 'Date.now() + 60000' : '0'}; syncPet(); return 1;`);
+    await shot(lang, `pet-${pet}`);
+  };
+  await live('mishmish', { song: true });
+  await live('kiwi');
+  await live('fanak', { near: true });
+  await live('batriq', { busy: true });
+  await live('dino', { song: true });
+  await live('qamar');
+  await live('robo', { secs: 12 * 60 + 41 });
+  call(0);
+  await music(false);
+  await look({ pet: 'off' });
+
   // sound
   say('sound:mixer', mixer(false));
   await open('sound');

@@ -33,6 +33,14 @@ test('still not after closing Hilal without choosing', () => {
   new Settings(app).saveNow();
   return new Settings(app).get().location.confirmed === false;
 });
+test('no pet lives on the island until you choose one, and unknown ones are ignored', () => {
+  const odd = ['dog', true, null, 7].map((pet) => {
+    fs.writeFileSync(file, JSON.stringify({ location: london, general: { pet } }));
+    return new Settings(app).get().general.pet;
+  });
+  saved({ general: { pet: 'kiwi' } });
+  return odd.every((p) => p === 'off') && new Settings(app).get().general.pet === 'kiwi';
+});
 test('settings from before Ramadan mode get its defaults', () => {
   fs.writeFileSync(file, JSON.stringify({ location: london }));
   const r = new Settings(app).get().ramadan;

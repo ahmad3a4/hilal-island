@@ -129,6 +129,7 @@
 
     // sound
     Volume: 'مستوى الصوت',
+    Everything: 'كل الأصوات',
     'App volume': 'صوت التطبيق',
     'Call volume': 'صوت المكالمة',
     'It goes back to normal after': 'تعود كما كانت بعدها',
@@ -136,7 +137,6 @@
     'Built-in screen': 'الشاشة المدمجة',
     Monitor: 'الشاشة',
     Speakers: 'مكبرات الصوت',
-    Apps: 'التطبيقات',
     'System sounds': 'أصوات النظام',
     Mute: 'كتم',
     Unmute: 'إلغاء الكتم',
@@ -206,12 +206,20 @@
     '{name}: battery low': '{name}: البطارية منخفضة',
     '{n}% left': 'بقي {n}%',
 
+    // Settings: the list of pages (Azan, Azkar and Downloads are above)
+    Look: 'المظهر',
+    'Prayer times': 'مواقيت الصلاة',
+    'Music & calls': 'الموسيقى والمكالمات',
+    'Mic & devices': 'الميكروفون والأجهزة',
+    App: 'التطبيق',
+    'More options': 'خيارات أخرى',
+    Back: 'رجوع',
+
     // Settings: language
     'Automatic uses the language of Windows': 'التلقائي يستخدم لغة ويندوز',
     Automatic: 'تلقائي',
 
-    // Settings: appearance
-    Appearance: 'المظهر',
+    // Settings: look
     Theme: 'السمة',
     'Light when Windows is light, black when it is dark': 'فاتحة حين يكون ويندوز فاتحًا، وسوداء حين يكون داكنًا',
     Black: 'أسود',
@@ -230,9 +238,17 @@
     Purple: 'بنفسجي',
     Pink: 'وردي',
     Orange: 'برتقالي',
+    'Island pet': 'رفيق الجزيرة',
+    'Sleeps on the island, dances to your music and runs when your PC works hard': 'ينام على الجزيرة، ويرقص على موسيقاك، ويركض حين يعمل جهازك بجهد',
+    Mishmish: 'مشمش',
+    Kiwi: 'كيوي',
+    Fanak: 'فنك',
+    Qamar: 'قمر',
+    Dino: 'دينو',
+    Batriq: 'بطريق',
+    Robo: 'روبو',
 
     // Settings: location and prayer times
-    'Location & prayer times': 'الموقع ومواقيت الصلاة',
     City: 'المدينة',
     Detect: 'تحديد تلقائي',
     'Detecting...': 'جارٍ التحديد...',
@@ -261,7 +277,9 @@
     'Azan alerts': 'تنبيهات الأذان',
     'Play the azan and show it on the island at prayer time': 'رفع الأذان وعرضه على الجزيرة عند دخول وقت الصلاة',
     Voice: 'صوت الأذان',
-    'Voice {n}': 'صوت {n}',
+    'Al-Zaili': 'الزيلعي',
+    'Azan volume': 'مستوى صوت الأذان',
+    'Only how loud the azan is. Press Listen and move it to hear the difference': 'لصوت الأذان وحده. اضغط استماع وحرّكه لتسمع الفرق',
     'Choose a recording, or your own file': 'اختر تسجيلًا، أو ملفًا من عندك',
     'My file...': 'ملفي...',
     Listen: 'استماع',
@@ -284,30 +302,25 @@
     'Off by default, so you can go and pray': 'متوقف في الأصل، لتقوم إلى الصلاة',
     'Dua after azan': 'دعاء ما بعد الأذان',
     'Shows the dua after the azan finishes': 'يعرض الدعاء بعد انتهاء الأذان',
-    'Try it': 'تجربة',
     'Plays the azan now with these settings': 'يرفع الأذان الآن بهذه الإعدادات',
     'Test azan': 'تجربة الأذان',
 
     // Settings: Ramadan
-    Ramadan: 'رمضان',
     'Ramadan mode': 'وضع رمضان',
     'Counts down to iftar and to the end of suhoor. It turns on by itself in Ramadan': 'عدّ تنازلي للإفطار ولنهاية السحور، ويعمل تلقائيًا في رمضان',
-    'Countdown all day': 'العدّ طوال اليوم',
+    'Ramadan countdown all day': 'عدّ رمضان طوال اليوم',
     'On the closed island. When off, it shows once Maghrib or Fajr is the next prayer':
       'على الجزيرة المغلقة. وعند إيقافه يظهر حين تكون الصلاة القادمة المغرب أو الفجر',
     'Suhoor reminder': 'تذكير السحور',
     'A pop-up before Fajr, when suhoor ends': 'تنبيه قبل الفجر، حين ينتهي السحور',
-    "In Hilal's calendar, Ramadan starts on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.":
-      'بحسب تقويم هلال يبدأ رمضان يوم {date}. إذا كان في بلدك قبل ذلك بيوم أو بعده فغيّر <b>التاريخ الهجري</b> أعلاه.',
-    "In Hilal's calendar, Ramadan started on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.":
-      'بحسب تقويم هلال بدأ رمضان يوم {date}. إذا كان في بلدك قبل ذلك بيوم أو بعده فغيّر <b>التاريخ الهجري</b> أعلاه.',
+    'Ramadan starts on {date}': 'يبدأ رمضان يوم {date}',
+    'Ramadan started on {date}': 'بدأ رمضان يوم {date}',
 
     // Settings: ayat and azkar
-    'Ayat & azkar': 'الآيات والأذكار',
     'Pop-up reminders': 'التذكيرات',
     'A verse, dhikr or dua appears on the island now and then': 'تظهر آية أو ذكر أو دعاء على الجزيرة بين حين وآخر',
     Every: 'كل',
-    'Stays on screen for': 'مدة بقائها على الشاشة',
+    'Stays on screen for': 'تبقى على الشاشة',
     'Hover over it to keep it open while you read': 'ضع المؤشر فوقها لتبقى مفتوحة وأنت تقرأ',
     'Quiet in fullscreen': 'الهدوء في ملء الشاشة',
     'No pop-ups while you watch or play in fullscreen': 'لا تذكيرات وأنت تشاهد أو تلعب بملء الشاشة',
@@ -325,57 +338,50 @@
     'Offer to download copied links': 'عرض تنزيل الروابط المنسوخة',
     'Copy a link to a file and the island asks to download it': 'انسخ رابط ملف فتسألك الجزيرة هل تنزّله',
 
-    // Settings: sound and display, keyboard, microphone
-    'Sound & display': 'الصوت والشاشة',
+    // Settings: music and calls, microphone and devices
     Lyrics: 'كلمات الأغاني',
     'Show lyrics': 'إظهار الكلمات',
     'Hilal finds them by sending the name of the song and the artist to lrclib.net, a free lyrics site': 'يبحث هلال عنها بإرسال اسم الأغنية والفنان إلى lrclib.net، وهو موقع مجاني للكلمات',
-    'On the small island': 'على الجزيرة الصغيرة',
+    'Lyrics on the small island': 'الكلمات على الجزيرة الصغيرة',
     'The line being sung, in place of the title': 'السطر الذي يُغنّى الآن بدلًا من العنوان',
-    'Browsers and other apps too': 'المتصفحات والتطبيقات الأخرى أيضًا',
+    'Lyrics for browsers and other apps': 'الكلمات للمتصفحات والتطبيقات الأخرى',
     'For songs on YouTube. It also sends the titles of videos and other things you play there': 'لأغاني YouTube. يرسل أيضًا عناوين الفيديوهات وغيرها مما تشغّله هناك',
     'Volume pop-up': 'مؤشر الصوت',
     'The island shows the volume when you press the volume keys, instead of the Windows pop-up':
       'تعرض الجزيرة مستوى الصوت عند ضغط مفاتيح الصوت، بدلًا من مؤشر ويندوز',
     'Scroll to change the volume': 'تغيير الصوت بعجلة الفأرة',
     'Scroll on the island; hold Shift to change the screen brightness': 'مرّر فوق الجزيرة، واضغط Shift معها لتغيير سطوع الشاشة',
-    Calls: 'المكالمات',
     'Show calls on the island': 'إظهار المكالمات على الجزيرة',
     'Discord, Teams, Zoom and others: the time, mute and volume. Hilal only sees which app uses the microphone':
       'Discord وTeams وZoom وغيرها: المدة والكتم والصوت. يرى هلال فقط أي تطبيق يستخدم الميكروفون',
     'Quieter music in calls': 'موسيقى أهدأ في المكالمات',
     'Lowers the app that plays, and gives its volume back after': 'يخفض صوت التطبيق الذي يشغّلها، ثم يعيده بعد المكالمة',
-    Keyboard: 'لوحة المفاتيح',
-    'Typing language': 'لغة الكتابة',
-    'A short pop-up when you switch language, like Arabic and English': 'تنبيه قصير عند تبديل اللغة، كالعربية والإنجليزية',
-    'Caps Lock': 'مفتاح Caps Lock',
-    'A short pop-up when Caps Lock turns on or off': 'تنبيه قصير عند تشغيله أو إيقافه',
+    'Typing language pop-up': 'تنبيه لغة الكتابة',
+    'When you switch language, like Arabic and English': 'عند تبديل اللغة، كالعربية والإنجليزية',
+    'Caps Lock pop-up': 'تنبيه Caps Lock',
+    'When Caps Lock turns on or off': 'عند تشغيله أو إيقافه',
     Microphone: 'الميكروفون',
     'Mute shortcut': 'اختصار الكتم',
     'Default microphone': 'الميكروفون الافتراضي',
     'No microphone found': 'لا يوجد ميكروفون',
-    'Sound when it changes': 'صوت عند التغيير',
+    'Sound when you mute': 'صوت عند الكتم',
     'A short tone for muted and unmuted': 'نغمة قصيرة عند الكتم وعند إلغائه',
     'Show over games while muted': 'إظهار الكتم فوق الألعاب',
     'A small red mic in the corner of fullscreen games': 'ميكروفون أحمر صغير في زاوية الألعاب بملء الشاشة',
 
-    // Settings: system and devices
-    'Show on the island': 'العرض على الجزيرة',
+    'CPU and GPU on the island': 'المعالج وكرت الشاشة على الجزيرة',
     'CPU use and GPU temperature (or memory) next to what the island shows': 'استخدام المعالج وحرارة كرت الشاشة (أو الذاكرة) بجانب ما تعرضه الجزيرة',
     'FPS in games': 'عدّاد الإطارات في الألعاب',
     'Where the FPS shows while a fullscreen game is in front: a corner, or inside the island': 'مكان ظهوره في الألعاب بملء الشاشة: في زاوية، أو داخل الجزيرة',
     'In the island': 'في الجزيرة',
     'Top left': 'أعلى اليسار',
     'Top right': 'أعلى اليمين',
-    'FPS counter': 'عدّاد الإطارات',
-    'Bluetooth devices': 'أجهزة البلوتوث',
     'Show when a device connects': 'إظهار الجهاز عند اتصاله',
     'Your headphones or controller and their battery, for a few seconds': 'سماعتك أو يد التحكم مع بطاريتها، لبضع ثوانٍ',
     'Warn when a battery is low': 'تنبيه عند انخفاض البطارية',
     'Once at 20% and again at 10%': 'مرة عند 20% وأخرى عند 10%',
 
-    // Settings: general
-    General: 'عام',
+    // Settings: app
     'Start with Windows': 'التشغيل مع ويندوز',
     'Turn it on or off in Task Manager → Startup apps': 'شغّله أو أوقفه من إدارة المهام ← تطبيقات بدء التشغيل',
     'Hide in fullscreen apps': 'الإخفاء في ملء الشاشة',
@@ -388,9 +394,9 @@
     'Hide the island': 'إخفاء الجزيرة',
     'Bring it back from the tray icon': 'أعِدها من أيقونة هلال بجانب الساعة',
     Updates: 'التحديثات',
-    'The Microsoft Store keeps Hilal up to date': 'يتولّى متجر مايكروسوفت تحديث هلال',
     'Check for updates automatically': 'البحث عن التحديثات تلقائيًا',
     'Once a day, Hilal asks GitHub if there is a new version (nothing else is sent)': 'يسأل هلال موقع GitHub مرة في اليوم عن إصدار جديد (ولا يرسل شيئًا آخر)',
+    'Once a day, Hilal asks the Microsoft Store if there is a new version': 'يسأل هلال متجر مايكروسوفت مرة في اليوم عن إصدار جديد',
     Quit: 'إنهاء',
 
     // updates
@@ -398,6 +404,9 @@
     'Downloading {v}... {n}%': 'جارٍ تنزيل {v}... {n}%',
     'Version {v} is available': 'الإصدار {v} متاح',
     'You have the latest version': 'لديك أحدث إصدار',
+    'A new version is available': 'يتوفر إصدار جديد',
+    'A new version of Hilal is available': 'يتوفر إصدار جديد من هلال',
+    'Open the Store': 'افتح المتجر',
     'Update to {v}': 'التحديث إلى {v}',
     'Check now': 'تحقق الآن',
     'Hilal {v} is available': 'هلال {v} متاح',
@@ -442,12 +451,12 @@
     'That does not look like a link': 'لا يبدو هذا رابطًا',
     'Only http and https links can be downloaded': 'يمكن تنزيل روابط http وhttps فقط',
     "Couldn't reach GitHub. Check your internet and try again": 'تعذّر الوصول إلى GitHub. تحقق من اتصالك بالإنترنت وحاول مجددًا',
+    "Couldn't reach the Microsoft Store. Check your internet and try again": 'تعذّر الوصول إلى متجر مايكروسوفت. تحقق من اتصالك بالإنترنت وحاول مجددًا',
     'GitHub answered {status}': 'ردّ GitHub بالرمز {status}',
     'GitHub did not answer': 'لم يردّ GitHub',
     'This release has no SHA-256 to check the download against. Get it from the release page instead':
       'لا يحوي هذا الإصدار رمز SHA-256 للتحقق من التنزيل. نزّله من صفحة الإصدار بدلًا من ذلك',
     "The download doesn't match the release (SHA-256), so it wasn't opened": 'لا يطابق الملف المنزّل الإصدار (SHA-256)، لذلك لم يُفتح',
-    'The Microsoft Store updates Hilal': 'يتولّى متجر مايكروسوفت تحديث هلال',
     'Already downloading': 'التنزيل جارٍ بالفعل',
     'No new version': 'لا يوجد إصدار جديد',
     'Location access is off. Turn it on in Settings > Privacy & security > Location.':

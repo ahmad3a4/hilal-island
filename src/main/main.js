@@ -25,6 +25,7 @@ const ASSETS = path.join(ROOT, 'assets');
 const WIN_W = 900;
 const WIN_H = 540;
 const VOICES = [
+  { id: 'azan-4.mp3' }, // what a new Hilal plays
   { id: 'azan-1.ogg' },
   { id: 'azan-2.ogg' },
   { id: 'azan-3.mp3' }, // a short one
@@ -113,8 +114,9 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 // The Microsoft Store version: the Store installs updates, and Windows runs it at sign-in
-// (Task Manager > Startup apps), so Hilal's own updater and Run-key entry are off.
+// (Task Manager > Startup apps), so Hilal's own installer and Run-key entry are off.
 const STORE = !!process.windowsStore || process.env.DI_STORE === '1'; // DI_STORE: try it from the project
+const STORE_PAGE = 'ms-windows-store://pdp/?ProductId=9P08W74CDL2G'; // Hilal in the Store, with its Update button
 
 // The first of the languages Windows shows its own menus in (Settings > Time & language)
 function systemLanguage() {
@@ -393,6 +395,7 @@ function updateVisibility() {
   rebuildTrayMenu();
   syncVolumeKeys();
   syncSysmon();
+  syncPetCpu();
   syncFpsWatch();
 }
 
@@ -557,27 +560,34 @@ function syncKeyboardWatch(force = false) {
 
 // ------------------------------------------------------------------- updates
 
-// Settings > General > Updates, and a daily look (if allowed) that offers the new version.
+// Settings > App > Updates, and a daily look (if allowed) that offers the new version.
 let updateInfo = null;
 let updating = false;
 
+// The Store only says that it has a newer version, not which one.
+async function checkStore() {
+  const r = await helper.request('storecheck', [], 'storeupdate', 50e3);
+  if (!r.ok) throw new Error(r.error);
+  return { current: app.getVersion(), latest: '', available: r.available };
+}
+
 async function checkForUpdate(quietly) {
-  if (STORE) return { store: true };
   try {
-    updateInfo = await updater.check(app.getVersion());
-    if (!quietly) activity(`update check: ${updateInfo.available ? `${updateInfo.latest} available` : 'up to date'}`);
-    if (quietly && updateInfo.available) {
-      activity(`update check: ${updateInfo.latest} available`);
-      send('update:available', updateInfo);
-    }
+    updateInfo = STORE ? await checkStore() : await updater.check(app.getVersion());
+    if (!quietly || updateInfo.available) activity(`update check: ${updateInfo.available ? `${updateInfo.latest || 'a new version'} available` : 'up to date'}`);
+    if (quietly && updateInfo.available) send('update:available', updateInfo);
     return updateInfo;
   } catch (err) {
+    activity(`update check failed: ${err.message}`);
     return { error: err.message };
   }
 }
 
 async function installUpdate() {
-  if (STORE) return { error: 'The Microsoft Store updates Hilal' };
+  if (STORE) {
+    shell.openExternal(STORE_PAGE);
+    return { ok: true };
+  }
   if (updating) return { error: 'Already downloading' };
   if (!updateInfo || !updateInfo.available) await checkForUpdate(false);
   if (!updateInfo || !updateInfo.available) return { error: 'No new version' };
@@ -598,7 +608,7 @@ async function installUpdate() {
 }
 
 function scheduleUpdateChecks() {
-  if (DEMO || STORE || process.env.DI_USER_DATA) return; // test runs and the Store version never look
+  if (DEMO || process.env.DI_USER_DATA) return; // test runs never look
   const run = () => { if (settings.get().general.checkUpdates) checkForUpdate(true); };
   setTimeout(run, 60e3);
   setInterval(run, 24 * 3600e3);
@@ -688,6 +698,9 @@ function cpuTimes() {
   return { idle, total };
 }
 
+// CPU use in percent between two readings, or null if it can't be told.
+const cpuUsed = (from, to) => (from && to.total > from.total ? Math.round(100 * (1 - (to.idle - from.idle) / (to.total - from.total))) : null);
+
 function sysmonTick() {
   if (demoSystem) {
     send('system', demoSystem());
@@ -695,8 +708,7 @@ function sysmonTick() {
   }
   const now = cpuTimes();
   const cpus = os.cpus();
-  let usage = null;
-  if (cpuBefore && now.total > cpuBefore.total) usage = Math.round(100 * (1 - (now.idle - cpuBefore.idle) / (now.total - cpuBefore.total)));
+  const usage = cpuUsed(cpuBefore, now);
   cpuBefore = now;
   send('system', {
     cpu: { usage, model: cpus[0] ? cpus[0].model.trim() : '', threads: cpus.length },
@@ -722,6 +734,25 @@ function syncSysmon() {
     sysTimer = null;
     helper.send('sysmon', '0');
   }
+}
+
+// The pet (Settings > Look) runs when the PC works hard, so it needs to know how busy the
+// CPU is: one reading every few seconds, and none while there is no pet on the screen.
+let petTimer = null;
+function syncPetCpu() {
+  if (!settings) return;
+  const want = !DEMO && islandShown && !state.fullscreen && settings.get().general.pet !== 'off';
+  if (want === !!petTimer) return;
+  clearInterval(petTimer);
+  petTimer = null;
+  send('cpu', null);
+  if (!want) return;
+  let before = cpuTimes();
+  petTimer = setInterval(() => {
+    const now = cpuTimes();
+    send('cpu', cpuUsed(before, now));
+    before = now;
+  }, 3000);
 }
 
 async function appIcon(file) {
@@ -800,7 +831,7 @@ function azanSound(key) {
     custom = a.fajrCustomFile;
   }
   const file = voice === 'custom' ? custom : path.join(ASSETS, 'audio', voice);
-  const usable = file && fs.existsSync(file) ? file : path.join(ASSETS, 'audio', 'azan-1.ogg');
+  const usable = file && fs.existsSync(file) ? file : path.join(ASSETS, 'audio', VOICES[0].id);
   return pathToFileURL(usable).href;
 }
 
@@ -1228,6 +1259,7 @@ async function start() {
     activity(`fullscreen ${state.fullscreen ? 'on' : 'off'}: ${msg.window || '?'} (Windows state ${msg.state})`);
     updateVisibility();
     send('fullscreen', state.fullscreen);
+    syncPetCpu();
     syncFpsWatch(); // also when the island stays on screen over the game
   });
   helper.on('ready', () => {
@@ -1335,6 +1367,7 @@ async function start() {
       dragOffset = null;
       reposition();
     }
+    if (patch.general && 'pet' in patch.general) syncPetCpu();
     if (patch.general && 'volumeHud' in patch.general) syncVolumeKeys();
     if (patch.general && 'scrollVolume' in patch.general) syncWheelZone();
     if (patch.keyboard) syncKeyboardWatch();
@@ -1523,7 +1556,7 @@ async function runDemo() {
     }
     if (kind === 'dismiss') await win.webContents.executeJavaScript('dismissOverlay()');
     if (kind === 'scrollsys') await win.webContents.executeJavaScript(`(document.querySelector('.sys') || {}).scrollTop = ${Number(arg) || 9999}`);
-    if (kind === 'scroll') await win.webContents.executeJavaScript(`document.querySelector('.settings').scrollTop = ${Number(arg) || 0}`);
+    if (kind === 'scroll') await win.webContents.executeJavaScript(`document.querySelector('.s-page').scrollTop = ${Number(arg) || 0}`);
     if (kind === 'fakedl') send('downloads', fakeDownloads());
     // click-through tests: a simulated cursor (your real mouse is never moved) and hide/show cycles
     if (kind === 'cursor') {

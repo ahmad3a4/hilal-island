@@ -25,9 +25,7 @@ function fillCallRing() {
     min.classList.toggle('long', m >= 60);
     min.classList.toggle('longer', m >= 600);
   }
-  const fill = E.bubble.querySelector('.fill');
-  fill.style.transition = sec % 60 ? '' : 'none'; // a new minute starts empty, it doesn't run backwards
-  fill.style.strokeDashoffset = (CALL_RING * (1 - (sec % 60) / 60)).toFixed(2);
+  E.bubble.querySelector('.fill').style.strokeDashoffset = (CALL_RING * (1 - (sec % 60) / 60)).toFixed(2);
 }
 
 // The time changes every second, everything around it stays. It follows the seconds of the call: with
@@ -52,18 +50,16 @@ function callCardHtml() {
   if (!S.call) return '';
   const mic = S.mic || {};
   const vol = callVolume();
-  return `<div class="snd-card">
-    <div class="snd-row">
+  return `<div class="mx-call">
+    <div class="mx-row" data-row="call">
       <div class="mx-icon">${callIconHtml()}</div>
-      <div class="snd-main">
-        <div class="snd-label"><b${auto()}>${esc(S.call.name)}</b><span>${tr('In a call')} · <span dir="ltr" data-call-time>${callTime()}</span></span></div>
-        ${callSounds().length ? `<div class="snd-ctl">${sliderHtml('call', vol)}<span class="snd-val" data-val="call">${vol}</span></div>` : ''}
-      </div>
+      <div class="mx-name"><b${auto()}>${esc(S.call.name)}</b><span>${tr('In a call')} · <span dir="ltr" data-call-time>${callTime()}</span></span></div>
+      ${callSounds().length ? sliderHtml('call', vol) : '<i class="mx-gap"></i>'}
       ${mic.ok ? `<button class="btn small${mic.muted ? ' danger' : ''}" data-act="mic-toggle">${ic(mic.muted ? 'micOff' : 'mic')}${mic.muted ? tr('Unmute') : tr('Mute')}</button>` : ''}
     </div>
-    <div class="snd-row">
+    <div class="mx-row">
       <div class="mx-icon">${ic('music')}</div>
-      <div class="snd-main"><div class="snd-label"><b>${tr('Quieter music in calls')}</b><span>${tr('It goes back to normal after')}</span></div></div>
+      <div class="mx-name wide"><b>${tr('Quieter music in calls')}</b><span>${tr('It goes back to normal after')}</span></div>
       ${switchHtml('calls.quietMusic')}
     </div>
   </div>`;
@@ -71,7 +67,7 @@ function callCardHtml() {
 
 function onCall(call) {
   S.call = call;
-  renderCompact();
+  renderCompact(); // and the pet puts its headset on
   fillCallTime();
   if (ui.mode !== 'expanded') return;
   renderBar();

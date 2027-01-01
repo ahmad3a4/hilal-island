@@ -23,6 +23,7 @@ features = [
   "Devices_Geolocation",
   "Foundation",
   "Media_Control",
+  "Services_Store",
   "Storage_Streams",
   "Win32_Devices_DeviceAndDriverInstallation",
   "Win32_Devices_Display",
