@@ -69,7 +69,7 @@ function callCardHtml() {
 
 function onCall(call) {
   S.call = call;
-  renderCompact();
+  renderCompact(); // and the pet puts its headset on
   fillCallTime();
   if (ui.mode !== 'expanded') return;
   renderBar();

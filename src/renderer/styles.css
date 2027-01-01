@@ -325,6 +325,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .c-pet { display: none; --pet-z: var(--text-2); }
 .has-pet .c-pet { display: block; flex: none; align-self: flex-end; height: 28px; margin-bottom: 2px; margin-inline-start: 10px; }
 .c-pet svg { display: block; }
+.t-icon.has-pet > svg { width: 50px; height: 40px; margin: -8px -6px 0; } /* in a notice it stands in front of the icon's circle */
+.t-icon.has-pet { --pet-z: var(--text-2); overflow: visible; }
 [dir="rtl"] .c-pet svg.run { scale: -1 1; } /* runs along the island, not out of it */
 .has-pet .compact { padding-left: 8px; }
 .has-pet .c-mic { margin-inline-end: -4px; }

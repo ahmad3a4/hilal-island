@@ -1278,7 +1278,7 @@ function showToast(t) {
   E.toast.querySelector('.t-progress > i').addEventListener('animationend', () => {
     if (ui.current && ui.current.toast === t) dismissOverlay();
   }, { once: true });
-  setMode('toast');
+  setMode('toast'); // and the pet moves in, if there is a part for it (t.pet)
   if (t.chime && S.settings.azan.mode !== 'silent') playChime(clamp(S.settings.azan.volume, 0.1, 1) * 0.6, [660, 990]);
 }
 
@@ -1288,7 +1288,7 @@ function downloadDoneToast(item) {
     actions.push({ label: tr('Open'), primary: true, run: () => api.downloads.action(item.id, 'open') });
     actions.push({ icon: 'folder', title: tr('Show in folder'), run: () => api.downloads.action(item.id, 'show') });
   }
-  return { icon: 'check', tone: 'ok', title: tr('Download complete'), text: item.name, isName: true, duration: 8, actions, tab: 'downloads' };
+  return { icon: 'check', tone: 'ok', pet: 'jump', title: tr('Download complete'), text: item.name, isName: true, duration: 8, actions, tab: 'downloads' };
 }
 
 // In an Arabic line a long file name would lose its beginning, so it's cut in the middle instead
@@ -1296,7 +1296,7 @@ const shortName = (s) => (isAr() && s.length > 22 ? `${s.slice(0, 12)}…${s.sli
 
 function downloadFailedToast(item) {
   return {
-    icon: 'x', tone: 'bad', title: tr('Download failed: {name}', { name: shortName(item.name) }), text: trError(item.error), wrap: true, duration: 12, tab: 'downloads',
+    icon: 'x', tone: 'bad', pet: 'sad', title: tr('Download failed: {name}', { name: shortName(item.name) }), text: trError(item.error), wrap: true, duration: 12, tab: 'downloads',
     actions: [
       { label: tr('Retry'), primary: true, run: () => api.downloads.action(item.id, 'retry') },
       { icon: 'x', title: tr('Dismiss'), run: () => {} },
