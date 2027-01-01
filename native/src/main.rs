@@ -22,6 +22,7 @@ mod muter;
 mod quiet;
 mod sony;
 mod sound;
+mod store;
 mod system;
 mod util;
 mod win;
@@ -97,6 +98,7 @@ fn handle(line: &str) -> Outcome {
             send(r#"{"type":"unmuted"}"#);
         }
         "locate" => util::spawn(location::locate),
+        "storecheck" => util::spawn(store::check),
         "fgsave" => foreground::save(),
         "fgrestore" => foreground::restore(),
         "volget" => sound::send_master("query"),

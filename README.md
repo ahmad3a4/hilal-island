@@ -36,7 +36,7 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 - Asr by the standard method or Hanafi, a Hijri date adjustment, and per-prayer fine-tuning to match your local mosque.
 - A heads-up a few minutes before each prayer, with a countdown.
 - **Ramadan mode:** in Ramadan the island counts down to iftar and to the end of suhoor, with a reminder before Fajr. It turns on by itself, and the Hijri date adjustment moves it if your country starts on another day.
-- At prayer time Hilal plays the azan (three voices included, or use your own file, with a separate voice for Fajr if you like), **pauses Spotify, YouTube and any other media app**, and afterwards shows the du'a after the azan.
+- At prayer time Hilal plays the azan (four voices included, or use your own file, with a separate voice for Fajr if you like), **pauses Spotify, YouTube and any other media app**, and afterwards shows the du'a after the azan.
 - For apps that can't be paused, such as some games and players, it can mute them until the azan ends.
 
 <p>
@@ -62,7 +62,7 @@ When nothing is happening, the island shows the next prayer. When a song plays i
 
 Works with any app that uses the Windows media controls, such as Spotify, YouTube and other sites in Chrome, Edge or Firefox, and Windows Media Player. You get the album art, the progress bar and play/pause/next/previous controls. The colors follow the album cover.
 
-**Lyrics.** Press the lyrics button in the Music tab and the line being sung shows on the island, while the Music tab shows the whole song and follows it. Click a line to jump there, in players that allow it. Lyrics are off until you turn them on, because Hilal has to send the name of the song to a lyrics site to find them (see [Privacy](#privacy)). For songs on YouTube, also turn on Settings → *Lyrics* → **Browsers and other apps too**. Not every song has lyrics, and some have them without times; then you scroll along yourself.
+**Lyrics.** Press the lyrics button in the Music tab and the line being sung shows on the island, while the Music tab shows the whole song and follows it. Click a line to jump there, in players that allow it. Lyrics are off until you turn them on, because Hilal has to send the name of the song to a lyrics site to find them (see [Privacy](#privacy)). For songs on YouTube, also turn on Settings → *Music & calls* → More options → **Lyrics for browsers and other apps**. Not every song has lyrics, and some have them without times; then you scroll along yourself.
 
 ### Sound and brightness
 
@@ -72,8 +72,8 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 - **A nicer volume pop-up.** Press the volume keys and the island shows the new volume instead of the Windows pop-up. In fullscreen games and videos the keys work as usual.
 - **Scroll on the island** to change the volume, or hold **Shift** while scrolling to change the brightness.
 - Brightness works on laptop screens and on most external monitors (through DDC/CI, which some monitors have to switch on in their own menu).
-- **Mute your microphone everywhere** with **Ctrl+Alt+K**, or any key combination you choose (Settings → Microphone → Change, then press your keys): Discord, games and browsers all go quiet at once. A red mic stays on the island while you're muted, also in the corner of fullscreen games, with a short tone when it changes.
-- **Voice calls.** While you're in a call in Discord, Teams, Zoom, Slack, Webex, TeamSpeak or Mumble, a small circle next to the island shows the minutes, in a ring that fills up once a minute, and your song or lyrics stay where they are. Click the circle to mute your microphone, change how loud the call is, or have your music play quieter until the call ends. Settings → *Calls* turns it off. Calls in a browser, WhatsApp or Telegram aren't noticed.
+- **Mute your microphone everywhere** with **Ctrl+Alt+K**, or any key combination you choose (Settings → Mic & devices → Change, then press your keys): Discord, games and browsers all go quiet at once. A red mic stays on the island while you're muted, also in the corner of fullscreen games, with a short tone when it changes.
+- **Voice calls.** While you're in a call in Discord, Teams, Zoom, Slack, Webex, TeamSpeak or Mumble, a small circle next to the island shows the minutes, in a ring that fills up once a minute, and your song or lyrics stay where they are. Click the circle to mute your microphone, change how loud the call is, or have your music play quieter until the call ends. Settings → *Music & calls* turns it off. Calls in a browser, WhatsApp or Telegram aren't noticed.
 
 <img src="docs/screenshots/volume.png" width="60%" alt="The volume and brightness pop-ups on the island" />
 
@@ -83,8 +83,8 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 
 - **CPU, memory, GPU and network at a glance**, each with a graph of the last minute. With an NVIDIA card you also see the GPU temperature and video memory.
 - **Free space on every drive**, in red when a drive is almost full.
-- Turn on Settings → System → **Show on the island** to keep CPU use and GPU temperature next to whatever the island is showing.
-- **FPS counter.** In fullscreen games, a small FPS counter appears in the corner you choose instead of the island. It reads Windows' own frame events, like Game Bar does, so nothing touches the game and it's safe with anti-cheat. Windows asks for an administrator's OK once (Settings → System → **Allow**), then you sign out and back in. Works with DirectX games.
+- Turn on Settings → App → **CPU and GPU on the island** to keep CPU use and GPU temperature next to whatever the island is showing.
+- **FPS counter.** In fullscreen games, a small FPS counter appears in the corner you choose instead of the island. It reads Windows' own frame events, like Game Bar does, so nothing touches the game and it's safe with anti-cheat. Windows asks for an administrator's OK once (Settings → App → **Allow**), then you sign out and back in. Works with DirectX games.
 - **Bluetooth battery.** When your headphones, controller or mouse connect, the island shows it with the battery level, and it warns you at 20% and 10%. The System tab lists your Bluetooth devices. PlayStation controllers show their battery over USB, or over Bluetooth while Steam is running.
 - **Play time.** How long you played each game today and this week, with a 7-day chart in the System tab. It counts the games Windows knows (the same list Game Bar uses) and games in Steam, Epic and other game folders, while they're open in fullscreen. Videos and browsers never count.
 - It only takes readings while you're looking (or while that readout is on), and never during fullscreen games. The island pet, if you choose one, looks at the CPU every 3 seconds.
@@ -103,15 +103,15 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 
 <img src="docs/screenshots/settings.png" alt="The settings panel" />
 
-Everything is in the island itself (the gear icon): location and calculation method, azan voice, length and volume, which prayers have an azan, how often reminders appear, the download folder, the volume pop-up, the island's position, start with Windows, and more.
+Everything is in the island itself (the gear icon), on eight short pages. What people change most comes first, the rest is under **More options**, and a line at the bottom explains the setting under your mouse: location and calculation method, azan voice, length and volume, which prayers have an azan, how often reminders appear, the download folder, the volume pop-up, the island's position, start with Windows, and more.
 
-**Themes.** Under Settings → *Appearance*, pick a theme (Black, Graphite, Night blue, Emerald, Plum, Glass, Light, or Automatic to follow the light or dark mode of Windows) and a highlight color (gold, green, blue, purple, pink or orange). Glass lets you see what is behind the island, with a slider for how much.
+**Themes.** Under Settings → *Look*, pick a theme (Black, Graphite, Night blue, Emerald, Plum, Glass, Light, or Automatic to follow the light or dark mode of Windows) and a highlight color (gold, green, blue, purple, pink or orange). Glass lets you see what is behind the island, with a slider for how much.
 
-**Island pet.** Under Settings → *Appearance* → **Island pet**, choose who lives on the island: **Mishmish** the orange cat, **Kiwi** the gray cat, **Fanak** the desert fox, **Qamar** the moon, **Dino** the dinosaur, **Batriq** the penguin or **Robo** the robot. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. Rub it with your mouse and little hearts come out. It wears a headset while you're in a voice call, jumps for joy when a download is done (and is sad when one fails), and sleeps under a blanket late at night. Now and then it stretches, sneezes, yawns or meets a butterfly. It stays away from fullscreen games and videos, and stands still if Windows is set to show no animations.
+**Island pet.** Under Settings → *Look* → **Island pet**, choose who lives on the island: **Mishmish** the orange cat, **Kiwi** the gray cat, **Fanak** the desert fox, **Qamar** the moon, **Dino** the dinosaur, **Batriq** the penguin or **Robo** the robot. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. Rub it with your mouse and little hearts come out. It wears a headset while you're in a voice call, jumps for joy when a download is done (and is sad when one fails), and sleeps under a blanket late at night. Now and then it stretches, sneezes, yawns or meets a butterfly. It stays away from fullscreen games and videos, and stands still if Windows is set to show no animations.
 
 <img src="docs/screenshots/pet.png" width="75%" alt="The seven island pets: some asleep, some awake, some dancing to a song, and the penguin sliding along while the CPU is busy" />
 
-The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
+The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Look* → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
 
 ## Install
 
@@ -131,7 +131,7 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 |---|---|
 | Open the panel | Click the island |
 | Close it | Move the mouse away, or press Esc |
-| Move it up or down | Drag the island. Settings → *Position* puts it back, and *Lock position* keeps it in place |
+| Move it up or down | Drag the island. Settings → Look → More options → *Position* puts it back, and *Lock position* keeps it in place |
 | Change the volume | Scroll on the island (hold Shift for brightness), or use the volume keys |
 | Mute your microphone | Ctrl+Alt+K, or the tray icon |
 | Change the volume of a call | Click the circle next to the island |
@@ -142,7 +142,7 @@ Requires Windows 10 or 11, 64-bit. No admin rights needed.
 
 ## Privacy
 
-Hilal works offline. It has no account, no ads, no analytics, and it sends nothing about you anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
+Hilal works offline. It has no account, no ads, no analytics, and it sends nothing about you anywhere. Prayer times are calculated on your PC. The internet is used only for files you choose to download, and once a day to ask GitHub whether there is a new version, or the Microsoft Store if you got Hilal there (you can turn that off in Settings, and update from there with one click), and location detection uses Windows' own location service, which stays on your device. Your settings live in `%APPDATA%\Hilal`.
 
 **If you turn on lyrics,** Hilal sends the names of the song, the artist and the album, and how long the song is, to [lrclib.net](https://lrclib.net), a free and open lyrics collection. Lyrics are off until you turn them on. Only known music apps are included; titles from browsers and other apps are sent only if you turn that on as well.
 
@@ -185,8 +185,8 @@ The native helper is a single small file with nothing to install next to it. `np
 
 ## Troubleshooting
 
-- **The music didn't pause at azan time.** That app doesn't support the Windows media controls. Turn on *Mute other apps too* in Settings → Azan.
-- **The times differ from my mosque by a minute or two.** Use Settings → *Fine-tune times*.
+- **The music didn't pause at azan time.** That app doesn't support the Windows media controls. Turn on *Mute other apps too* in Settings → Azan → More options.
+- **The times differ from my mosque by a minute or two.** Use Settings → Prayer times → More options → *Fine-tune times*.
 - **Detect doesn't find my location.** Turn on *Settings → Privacy & security → Location* in Windows, including *Let desktop apps access your location*, or just pick your city.
 - **There's no Brightness slider in the Sound tab.** Your monitor doesn't answer brightness requests. Turn on *DDC/CI* in the monitor's own on-screen menu, then restart Hilal.
 - **The island didn't react to a click.** `%APPDATA%\Hilal\activity.log` records what the island did (fullscreen apps, hiding and showing, clicks). Attach it to an issue.
@@ -199,7 +199,7 @@ The native helper is a single small file with nothing to install next to it. `np
 - **Azkar and du'a:** from the authentic Sunnah collections. The source is shown under each one.
 - **Windows APIs in Rust:** [windows-rs](https://github.com/microsoft/windows-rs) by Microsoft, MIT or Apache 2.0 license.
 - **Fonts:** [Amiri Quran](https://github.com/aliftype/amiri) and [IBM Plex Sans Arabic](https://github.com/IBM/plex), SIL Open Font License.
-- **Azan recordings:** Wikimedia Commons, CC0 and CC BY-SA 4.0. See [`assets/audio/CREDITS.md`](assets/audio/CREDITS.md).
+- **Azan recordings:** Abdullah Al-Zaili (Al-Furqan Mosque, Jeddah), and three from Wikimedia Commons, CC0 and CC BY-SA 4.0. See [`assets/audio/CREDITS.md`](assets/audio/CREDITS.md).
 - **Prayer-time math:** the standard astronomical formulas, as used by PrayTimes.org and the Adhan libraries.
 
 ## License

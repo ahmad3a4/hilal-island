@@ -1,5 +1,5 @@
 'use strict';
-// The looks you can choose in Settings > Appearance. Their colors are at the top of styles.css:
+// The looks you can choose in Settings > Look. Their colors are at the top of styles.css:
 // [data-theme="navy"], [data-hl="blue"]... `npm run test:theme` checks that they are all there and
 // that every text can be read on them.
 (function shared(root) {

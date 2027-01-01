@@ -8,13 +8,17 @@
   // It runs from 70% CPU until that drops under 50%, so it doesn't start and stop all the time.
   const RUN_FROM = 70;
   const RUN_UNTIL = 50;
-  // Rubbing it: so many pixels of mouse on the pet without a longer stop. It is 35 wide, so just
+  // Rubbing it: so many pixels of mouse on the pet without a longer stop. It is 30 wide, so just
   // passing over it isn't enough.
   const RUB = 70;
   const RUB_STOP = 400; // ms
   const NIGHT = [23, 5]; // hours
 
-  const svg = (pet, mood, wear) => `<svg class="${mood}" viewBox="0 0 120 96" width="35" height="28" overflow="visible">${PETS.draw(pet, mood, wear)}</svg>`;
+  // The middle of the pet is the middle of the picture, so it is in the middle of the island too: most
+  // lie flat on the ground, and would be at its lower edge.
+  const MIDDLE = { sleep: { fanak: 62, qamar: 49, robo: 52, other: 65 }, awake: { qamar: 53 }, run: { batriq: 57 } };
+  const middle = (pet, mood) => { const of = MIDDLE[mood] || {}; return of[pet] || of.other || 48; };
+  const svg = (pet, mood, wear) => `<svg class="${mood}" viewBox="0 ${middle(pet, mood) - 48} 120 96" width="30" height="24" overflow="visible">${PETS.draw(pet, mood, wear)}</svg>`;
   const face = (pet) => { // to pick one in the settings
     const { view, drawing } = PETS.face(pet);
     return `<svg viewBox="${view}" width="25" height="22">${drawing}</svg>`;

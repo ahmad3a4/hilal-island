@@ -1,5 +1,5 @@
 'use strict';
-// The pet on the closed island (Settings > Appearance). It has a place of its own next to the texts,
+// The pet on the closed island (Settings > Look). It has a place of its own next to the texts,
 // so it keeps moving when those are drawn again. When a download ends it moves into the notice about
 // it for a while. The drawings are in shared/pets.js, what it does when in shared/pet.js.
 // Loaded after app.js, whose S, ui, E, api and helpers it uses.
@@ -19,7 +19,7 @@ const stillWindows = matchMedia('(prefers-reduced-motion: reduce)');
 function syncPet() {
   if (!S.settings) return;
   const name = S.settings.general.pet;
-  const lives = name !== 'off' && !S.fullscreen; // never next to a game or a video
+  const lives = petLives(); // app.js
   const notice = ui.mode === 'toast' && ui.current && ui.current.toast && ui.current.toast.pet;
   const moves = lives && (ui.mode === 'compact' || !!notice) && !['away', 'game'].some((c) => document.body.classList.contains(c)) && !stillWindows.matches;
   if (!lives) {

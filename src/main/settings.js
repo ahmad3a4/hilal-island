@@ -16,7 +16,7 @@ function createDefaults(app) {
     },
     azan: {
       enabled: true,
-      voice: 'azan-1.ogg', // a bundled file name, or 'custom'
+      voice: 'azan-4.mp3', // a bundled file name, or 'custom'
       customFile: '',
       fajrVoice: 'same',
       fajrCustomFile: '',
@@ -89,7 +89,7 @@ function createDefaults(app) {
       timeFormat: '12h',
       islandOffset: 0, // how far below the top of the screen the island sits (drag it to change)
       lockPosition: false, // when on, dragging doesn't move the island
-      checkUpdates: true, // look for a new version on GitHub once a day
+      checkUpdates: true, // look for a new version once a day, on GitHub or in the Microsoft Store
       volumeHud: true, // the island shows volume changes instead of the Windows pop-up
       scrollVolume: true, // scroll on the island to change the volume (Shift for brightness)
     },

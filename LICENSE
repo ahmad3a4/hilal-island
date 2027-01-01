@@ -27,5 +27,5 @@ Third-party content bundled in assets/ keeps its own license:
   (verbatim copies only; see the notice inside the file).
 - Fonts (assets/fonts): Amiri Quran and IBM Plex Sans Arabic, SIL Open Font
   License 1.1 (license texts next to the fonts).
-- Azan recordings (assets/audio): Wikimedia Commons, CC0 1.0 and CC BY-SA 4.0
+- Azan recordings (assets/audio): see assets/audio/CREDITS.md
   (authors and links in assets/audio/CREDITS.md).

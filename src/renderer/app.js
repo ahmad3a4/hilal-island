@@ -33,6 +33,8 @@ const ui = {
   azan: null,
   zItem: null,
   sheet: null,
+  settingsPage: 'look', // see settings.js
+  settingsMore: false,
   showAdjust: false,
   tasbih: { phase: 0, count: 0 },
   hover: false,
@@ -344,7 +346,10 @@ function expand(tab) {
     return;
   }
   if (ui.mode === 'reminder' || ui.mode === 'toast') ui.current = null;
-  ui.tab = tab || contextualTab();
+  const [name, page] = (tab || contextualTab()).split('/'); // 'settings/app' is a page of the settings
+  ui.tab = name;
+  if (page) ui.settingsPage = page;
+  ui.settingsMore = false;
   if (ui.tab !== 'settings') ui.lastTab = ui.tab;
   renderExpanded();
   setMode('expanded');
@@ -355,7 +360,7 @@ function expand(tab) {
 // Opens the list of cities right away (first start).
 function askCity() {
   ui.sheet = { id: 'city', query: '' };
-  expand('settings');
+  expand('settings/prayer');
 }
 
 function collapse(reason = '') {
@@ -431,12 +436,18 @@ function activities() {
   return list;
 }
 
+// A pet lives on the closed island, but never next to a game or a video.
+const petLives = () => S.settings.general.pet !== 'off' && !S.fullscreen;
+
 function renderCompact() {
   if (!S.settings) return;
   if (typeof syncPet === 'function') syncPet(); // pet.js
   const acts = activities();
   const primary = acts[0] || 'idle';
-  const moon = S.settings.general.pet === 'qamar' && !S.fullscreen ? '' : ic('moon', 'gold'); // one moon is enough
+  // The pet takes the place of the icon, and styles.css of the room before the bars or the speed: the
+  // island is as wide as without it.
+  const icon = (name) => (petLives() ? '' : ic(name, 'gold'));
+  const moon = icon('moon');
   let html;
   if (primary === 'countdown') {
     const np = nextPrayer();
@@ -462,7 +473,7 @@ function renderCompact() {
       ? `<div class="compact idle" dir="rtl">${moon}<span class="c-name">${fast.name}</span><span class="c-sub">بعد</span>${countdownHtml(fast.time - Date.now())}</div>`
       : np ? `<div class="compact idle" dir="rtl">${moon}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
       : cityChosen() ? '<div class="compact idle"><span class="c-idle-dot"></span></div>'
-        : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">${tr('Choose your city')}</span></div>`;
+        : `<div class="compact idle">${icon('pin')}<span class="c-title">${tr('Choose your city')}</span></div>`;
   }
   // CPU / GPU readout after the usual content, if turned on (system.js fills in the numbers)
   const readout = typeof sysReadoutHtml === 'function' ? sysReadoutHtml() : '';
@@ -978,6 +989,7 @@ const FORMATS = {
     return `${v > 0 ? '+' : ''}${v} day${n === 1 ? '' : 's'}`;
   },
   min: (v) => tr('{n} min', { n: `${v > 0 ? '+' : ''}${v}` }),
+  percent: (v) => `${Math.round(v * 100)}%`,
   plain: (v) => String(v),
 };
 
@@ -1016,180 +1028,11 @@ function chipHtml(p, label, ar = false) {
   return `<button class="chip${ar ? ' ar' : ''}${getPath(S.settings, p) ? ' on' : ''}" data-act="set-toggle" data-path="${p}">${esc(label)}</button>`;
 }
 
-function rangeHtml(p, min, max, step) {
+// fmt: to show its value next to it
+function rangeHtml(p, min, max, step, fmt = '') {
   const v = getPath(S.settings, p);
-  return `<input class="range" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-path="${p}" style="--p:${((v - min) / (max - min)) * 100}%" />`;
-}
-
-function row(label, desc, control) {
-  return `<div class="s-row"><div class="s-label"><b>${label}</b>${desc ? `<span>${desc}</span>` : ''}</div><div class="s-ctrl">${control}</div></div>`;
-}
-
-function section(title, iconName, rows, note = '') {
-  return `<div class="s-section"><div class="s-title">${ic(iconName)}${title}</div><div class="s-group">${rows}</div>${note ? `<div class="s-note">${note}</div>` : ''}</div>`;
-}
-
-function settingsStructureKey() {
-  const s = S.settings;
-  return [s.lyrics.enabled, s.calls.enabled, s.general.theme, s.general.color, s.general.pet, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
-}
-
-function renderSettings(force = false) {
-  const v = E.views.settings;
-  const key = settingsStructureKey();
-  if (!force && key === ui.settingsKey) {
-    syncSettings();
-    return;
-  }
-  ui.settingsKey = key;
-  const s = S.settings;
-  const scroller = v.querySelector('.settings');
-  const scroll = scroller ? scroller.scrollTop : 0;
-  const found = S.meta.methods.find((m) => m.id === s.prayer.method);
-  const method = found ? (isAr() ? found.ar : found.name) : s.prayer.method;
-  const voices = S.meta.voices.map((x, i) => [x.id, tr('Voice {n}', { n: i + 1 })]);
-  const fileName = (f) => (f ? f.split(/[\\/]/).pop() : '');
-  const NAMES = S.meta.names.ar;
-
-  const language = section('Language · اللغة', 'globe', row('Language · اللغة', tr('Automatic uses the language of Windows'),
-    segHtml('general.language', [['auto', tr('Automatic')], ['en', 'English'], ['ar', 'العربية']])));
-
-  const appearance = section(tr('Appearance'), 'palette', [
-    row(tr('Theme'), s.general.theme === 'auto' ? tr('Light when Windows is light, black when it is dark') : THEME_NAMES[s.general.theme](),
-      swatchesHtml('general.theme', THEME_NAMES, tr('Theme'), themeSwatch)),
-    row(tr('Color'), COLOR_NAMES[s.general.color](), swatchesHtml('general.color', COLOR_NAMES, tr('Color'), colorSwatch)),
-    s.general.theme === 'glass' ? row(tr('Transparency'), tr('More shows more of what is behind the island, but is harder to read'), rangeHtml('general.transparency', 10, 70, 5)) : '',
-    row(tr('Island pet'), s.general.pet === 'off' ? tr('Sleeps on the island, dances to your music and runs when your PC works hard') : PET_NAMES[s.general.pet](),
-      swatchesHtml('general.pet', PET_NAMES, tr('Island pet'), petSwatch)),
-  ].join(''));
-
-  const location = section(tr('Location & prayer times'), 'pin', [
-    row(tr('City'), `${s.location.ar && !isAr() ? `<bdi>${esc(s.location.ar)}</bdi> · ` : ''}<span dir="ltr">${s.location.lat.toFixed(4)}, ${s.location.lon.toFixed(4)}</span>`,
-      `<button class="select-btn" data-act="sheet" data-sheet="city"><span>${esc(cityName())}</span>${ic('chevronDown')}</button>
-       <button class="btn small" data-act="detect-location" id="detect-btn">${ic('locate')}${tr('Detect')}</button>`),
-    s.location.cityId === 'custom' ? row(tr('Coordinates'), tr('Latitude and longitude in degrees'),
-      `<input class="text-in" type="text" data-coord="lat" value="${s.location.lat}" /><input class="text-in" type="text" data-coord="lon" value="${s.location.lon}" />`) : '',
-    row(tr('Calculation method'), tr('Picked automatically from your city; change it if your mosque differs'),
-      `<button class="select-btn" data-act="sheet" data-sheet="method"><span>${esc(method)}</span>${ic('chevronDown')}</button>`),
-    row(tr('Asr time'), tr('Hanafi starts Asr later'), segHtml('prayer.asr', [['Standard', tr('Standard')], ['Hanafi', tr('Hanafi')]])),
-    row(tr('Hijri date'), tr('Shift it if your country sighted the moon a day earlier or later'), stepperHtml('prayer.hijriOffset', -3, 3, 'days')),
-    row(tr('Time format'), '', segHtml('general.timeFormat', [['12h', tr('12-hour')], ['24h', tr('24-hour')]])),
-    row(tr('Fine-tune times'), tr('Add or remove minutes to match your local mosque'), `<button class="btn small" data-act="toggle-adjust">${ui.showAdjust ? tr('Hide') : tr('Adjust')}</button>`),
-    ui.showAdjust ? `<div class="adjust-grid">${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => `<div class="cell"><span class="ar">${NAMES[k]}</span>${stepperHtml(`prayer.adjust.${k}`, -30, 30, 'min')}</div>`).join('')}</div>` : '',
-  ].join(''));
-
-  const azan = section(tr('Azan'), 'bell', [
-    row(tr('Azan alerts'), tr('Play the azan and show it on the island at prayer time'), switchHtml('azan.enabled')),
-    row(tr('Voice'), s.azan.voice === 'custom' ? bdi(fileName(s.azan.customFile)) : tr('Choose a recording, or your own file'),
-      `${segHtml('azan.voice', [...voices, ['custom', tr('My file...')]])}<button class="icon-btn" data-act="preview" data-kind="main" title="${tr('Listen')}">${ic(ui.preview && ui.preview.kind === 'main' ? 'stop' : 'play')}</button>`),
-    row(tr('Fajr voice'), s.azan.fajrVoice === 'custom' ? bdi(fileName(s.azan.fajrCustomFile)) : tr('Many people prefer a different azan for Fajr'),
-      `${segHtml('azan.fajrVoice', [['same', tr('Same')], ...voices, ['custom', tr('My file...')]])}<button class="icon-btn" data-act="preview" data-kind="fajr" title="${tr('Listen')}">${ic(ui.preview && ui.preview.kind === 'fajr' ? 'stop' : 'play')}</button>`),
-    row(tr('Length'), tr('Short plays the first 30 seconds'), segHtml('azan.mode', [['full', tr('Full')], ['short', tr('Short')], ['tone', tr('Chime')], ['silent', tr('Silent')]])),
-    row(tr('Volume'), '', rangeHtml('azan.volume', 0, 1, 0.05)),
-    row(tr('Heads-up before azan'), tr('A reminder and countdown before each prayer'), segHtml('azan.preAlertMinutes', [[0, tr('Off')], [5, mins(5)], [10, mins(10)], [15, mins(15)], [20, mins(20)], [30, mins(30)]])),
-    row(tr('Prayers'), tr('Turn the azan on or off per prayer'), `<div class="chips">${['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((k) => chipHtml(`azan.prayers.${k}`, NAMES[k], true)).join('')}</div>`),
-    row(tr('Pause music at azan'), tr('Pauses Spotify, YouTube and other media apps'), switchHtml('azan.pauseMedia')),
-    row(tr('Mute other apps too'), tr('For apps that cannot be paused (games, some players); unmuted when the azan ends'), switchHtml('azan.muteOthers')),
-    row(tr('Resume music afterwards'), tr('Off by default, so you can go and pray'), switchHtml('azan.resumeAfter')),
-    row(tr('Dua after azan'), tr('Shows the dua after the azan finishes'), switchHtml('azan.duaAfter')),
-    row(tr('Try it'), tr('Plays the azan now with these settings'), `<button class="btn small gold" data-act="test-azan">${ic('play')}${tr('Test azan')}</button>`),
-  ].join(''));
-
-  const start = S.prayer && S.prayer.ramadanStart;
-  const longDate = (ms) => fmtDate(ms, { weekday: 'long', month: 'long', day: 'numeric' });
-  const ramadan = section(tr('Ramadan'), 'moon', [
-    row(tr('Ramadan mode'), tr('Counts down to iftar and to the end of suhoor. It turns on by itself in Ramadan'), switchHtml('ramadan.enabled')),
-    row(tr('Countdown all day'), tr('On the closed island. When off, it shows once Maghrib or Fajr is the next prayer'), switchHtml('ramadan.allDay')),
-    row(tr('Suhoor reminder'), tr('A pop-up before Fajr, when suhoor ends'), segHtml('ramadan.suhoorMinutes', [[0, tr('Off')], [30, mins(30)], [45, mins(45)], [60, tr('1h')], [90, tr('1.5h')]])),
-  ].join(''), !start ? ''
-    : start <= Date.now() ? tr("In Hilal's calendar, Ramadan started on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.", { date: longDate(start) })
-      : tr("In Hilal's calendar, Ramadan starts on {date}. If your country starts a day earlier or later, change <b>Hijri date</b> above.", { date: longDate(start) }));
-
-  const azkar = section(tr('Ayat & azkar'), 'book', [
-    row(tr('Pop-up reminders'), tr('A verse, dhikr or dua appears on the island now and then'), switchHtml('azkar.enabled')),
-    row(tr('Every'), '', segHtml('azkar.intervalMinutes', [[1, mins(1)], [2, mins(2)], [5, mins(5)], [10, mins(10)], [15, mins(15)], [30, mins(30)], [60, tr('1h')]])),
-    row(tr('Stays on screen for'), tr('Hover over it to keep it open while you read'), segHtml('azkar.durationSeconds', [[10, secs(10)], [15, secs(15)], [20, secs(20)], [30, secs(30)], [45, secs(45)], [60, secs(60)]])),
-    row(tr('Show'), '', `<div class="chips">${chipHtml('azkar.ayah', 'آيات', true)}${chipHtml('azkar.dhikr', 'أذكار', true)}${chipHtml('azkar.dua', 'أدعية', true)}</div>`),
-    row(tr('Quiet in fullscreen'), tr('No pop-ups while you watch or play in fullscreen'), switchHtml('azkar.quietInFullscreen')),
-    row(tr('Show one now'), '', `<button class="btn small gold" data-act="z-popup">${ic('sparkle')}${tr('Show')}</button>`),
-  ].join(''), tr('Quran text: Tanzil Uthmani (verbatim). Azkar from the authentic Sunnah collections.'));
-
-  const downloads = section(tr('Downloads'), 'download', [
-    row(tr('Save to'), `<span class="path" title="${esc(s.downloads.folder)}">${esc(s.downloads.folder)}</span>`, `<button class="btn small" data-act="pick-folder">${ic('folder')}${tr('Change')}</button>`),
-    row(tr('Connections per file'), tr('More connections are usually faster'), stepperHtml('downloads.connections', 1, 16)),
-    row(tr('Downloads at once'), '', stepperHtml('downloads.maxActive', 1, 6)),
-    row(tr('Show browser downloads'), tr('Chrome, Edge and Firefox downloads appear on the island'), switchHtml('downloads.watchBrowser')),
-    row(tr('Offer to download copied links'), tr('Copy a link to a file and the island asks to download it'), switchHtml('downloads.clipboard')),
-  ].join(''));
-
-  const sound = section(tr('Sound & display'), 'volume', [
-    row(tr('Volume pop-up'), tr('The island shows the volume when you press the volume keys, instead of the Windows pop-up'), switchHtml('general.volumeHud')),
-    row(tr('Scroll to change the volume'), tr('Scroll on the island; hold Shift to change the screen brightness'), switchHtml('general.scrollVolume')),
-  ].join(''));
-
-  const lyrics = section(tr('Lyrics'), 'lyrics', [
-    row(tr('Show lyrics'), tr('Hilal finds them by sending the name of the song and the artist to lrclib.net, a free lyrics site'), switchHtml('lyrics.enabled')),
-    ...(s.lyrics.enabled ? [
-      row(tr('On the small island'), tr('The line being sung, in place of the title'), switchHtml('lyrics.island')),
-      row(tr('Browsers and other apps too'), tr('For songs on YouTube. It also sends the titles of videos and other things you play there'), switchHtml('lyrics.otherApps')),
-    ] : []),
-  ].join(''));
-
-  const calls = section(tr('Calls'), 'phone', [
-    row(tr('Show calls on the island'), tr('Discord, Teams, Zoom and others: the time, mute and volume. Hilal only sees which app uses the microphone'), switchHtml('calls.enabled')),
-    ...(s.calls.enabled ? [row(tr('Quieter music in calls'), tr('Lowers the app that plays, and gives its volume back after'), switchHtml('calls.quietMusic'))] : []),
-  ].join(''));
-
-  const fps = S.fps || {};
-  const keyboard = section(tr('Keyboard'), 'keyboard', [
-    row(tr('Typing language'), tr('A short pop-up when you switch language, like Arabic and English'), switchHtml('keyboard.language')),
-    row(tr('Caps Lock'), tr('A short pop-up when Caps Lock turns on or off'), switchHtml('keyboard.capsLock')),
-  ].join(''));
-
-  const mic = S.mic || {};
-  const microphone = section(tr('Microphone'), 'mic', [
-    row(tr('Mute shortcut'), typeof shortcutHelp === 'function' ? shortcutHelp(mic) : '', typeof shortcutControlHtml === 'function' ? shortcutControlHtml() : ''),
-    row(tr('Microphone'), mic.ok ? bdi(mic.device || tr('Default microphone')) : tr('No microphone found'),
-      mic.ok ? `<button class="btn small${mic.muted ? ' danger' : ''}" data-act="mic-toggle">${ic(mic.muted ? 'micOff' : 'mic')}${mic.muted ? tr('Unmute') : tr('Mute')}</button>` : ''),
-    row(tr('Sound when it changes'), tr('A short tone for muted and unmuted'), switchHtml('mic.sound')),
-    row(tr('Show over games while muted'), tr('A small red mic in the corner of fullscreen games'), switchHtml('mic.overlay')),
-  ].join(''));
-
-  const bluetooth = section(tr('Bluetooth devices'), 'bluetooth', [
-    row(tr('Show when a device connects'), tr('Your headphones or controller and their battery, for a few seconds'), switchHtml('devices.connectPopup')),
-    row(tr('Warn when a battery is low'), tr('Once at 20% and again at 10%'), switchHtml('devices.lowBattery')),
-  ].join(''));
-
-  const system = section(tr('System'), 'activity', [
-    row(tr('Show on the island'), tr('CPU use and GPU temperature (or memory) next to what the island shows'), switchHtml('system.islandReadout')),
-    fps.available === true
-      ? row(tr('FPS in games'), tr('Where the FPS shows while a fullscreen game is in front: a corner, or inside the island'), segHtml('system.fpsInGames', [['off', tr('Off')], ['island', tr('In the island')], ['top-left', tr('Top left')], ['top-right', tr('Top right')]]))
-      : row(tr('FPS counter'), typeof fpsHelp === 'function' ? fpsHelp(fps) : '', fps.requested && fps.reason === 'permission' ? '' : `<button class="btn small" data-act="fps-allow">${tr('Allow')}</button>`),
-  ].join(''));
-
-  const general = section(tr('General'), 'settings', [
-    S.meta.store
-      ? row(tr('Start with Windows'), tr('Turn it on or off in Task Manager → Startup apps'), '')
-      : row(tr('Start with Windows'), '', switchHtml('general.launchAtStartup')),
-    row(tr('Hide in fullscreen apps'), tr('Gets out of the way of games and videos (the azan still shows)'), switchHtml('general.hideInFullscreen')),
-    row(tr('Position'), s.general.lockPosition ? tr('Locked. Turn off Lock position to move it') : tr('Drag the island up or down, or set it here'),
-      `${rangeHtml('general.islandOffset', 0, Math.max(40, (window.screen.availHeight || 1040) - 540), 1).replace('<input', s.general.lockPosition ? '<input disabled' : '<input')}<button class="btn small" data-act="reset-position"${s.general.islandOffset && !s.general.lockPosition ? '' : ' disabled'}>${tr('Reset')}</button>`),
-    row(tr('Lock position'), tr("Keeps the island where it is, so it can't be dragged by accident"), switchHtml('general.lockPosition')),
-    row(tr('Hide the island'), tr('Bring it back from the tray icon'), `<button class="btn small" data-act="hide-island">${ic('eyeOff')}${tr('Hide')}</button>`),
-    ...(S.meta.store ? [row(tr('Updates'), tr('The Microsoft Store keeps Hilal up to date'), '')] : [
-      row(tr('Updates'), updateText(), updateButton()),
-      row(tr('Check for updates automatically'), tr('Once a day, Hilal asks GitHub if there is a new version (nothing else is sent)'), switchHtml('general.checkUpdates')),
-    ]),
-    row(tr('Quit'), tr('Hilal {v}', { v: esc(S.meta.version) }), `<button class="btn small danger" data-act="quit">${ic('power')}${tr('Quit')}</button>`),
-  ].join(''));
-
-  v.innerHTML = `<div class="settings">${language}${appearance}${location}${azan}${ramadan}${azkar}${downloads}${sound}${lyrics}${calls}${microphone}${keyboard}${system}${bluetooth}${general}</div>${ui.sheet ? sheetHtml() : ''}`;
-  const sc = v.querySelector('.settings');
-  sc.scrollTop = scroll;
-  if (ui.sheet) {
-    const inp = v.querySelector('.sheet input');
-    if (inp) inp.value = ui.sheet.query || '';
-  }
+  return `<input class="range" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-path="${p}" style="--p:${((v - min) / (max - min)) * 100}%" />`
+    + (fmt ? `<output class="s-value" data-path="${p}" data-fmt="${fmt}">${FORMATS[fmt](v)}</output>` : '');
 }
 
 function syncSettings() {
@@ -1641,9 +1484,11 @@ document.addEventListener('click', async (e) => {
   const s = S.settings;
   switch (act) {
     case 'tab':
+      stopShortcutRecording();
       ui.tab = t.dataset.tab;
       if (ui.tab !== 'settings') ui.lastTab = ui.tab;
       ui.sheet = null;
+      ui.settingsMore = false;
       renderExpanded();
       setGeometry();
       break;
@@ -1725,6 +1570,8 @@ document.addEventListener('click', async (e) => {
       await api.settings.update(patchFor(p, v));
       break;
     }
+    case 'settings-page': openSettingsPage(t.dataset.page); break;
+    case 'settings-more': openSettingsPage(); break;
     case 'sheet':
       ui.sheet = { id: t.dataset.sheet, query: '' };
       renderSettings(true);
@@ -1798,6 +1645,8 @@ document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.classList.contains('range')) {
     t.style.setProperty('--p', `${((t.value - t.min) / (t.max - t.min)) * 100}%`);
+    const value = t.nextElementSibling;
+    if (value && value.tagName === 'OUTPUT') value.textContent = FORMATS[value.dataset.fmt](Number(t.value));
     if (t.dataset.path === 'general.transparency') showTransparency(Number(t.value)); // while you drag
     if (ui.preview && t.dataset.path === 'azan.volume') ui.preview.audio.volume = clamp(Number(t.value), 0.05, 1);
   }
@@ -1843,7 +1692,7 @@ function applyLanguage() {
 
 const lightWindows = window.matchMedia('(prefers-color-scheme: light)');
 
-// Follows Settings > Appearance. The stylesheet does the rest, nothing has to be drawn again.
+// Follows Settings > Look. The stylesheet does the rest, nothing has to be drawn again.
 function applyTheme() {
   const { theme, color, transparency } = S.settings.general;
   document.documentElement.dataset.theme = THEMES.resolve(theme, lightWindows.matches);
@@ -1992,7 +1841,7 @@ function updateText() {
   if (u.error) return `${v} · ${esc(trError(u.error))}`;
   if (u.progress != null) return tr('Downloading {v}... {n}%', { v: u.info ? u.info.latest : '', n: Math.round(u.progress * 100) });
   if (u.checking) return `${v} · ${tr('Checking...')}`;
-  if (u.info && u.info.available) return `${v} · ${tr('Version {v} is available', { v: esc(u.info.latest) })}`;
+  if (u.info && u.info.available) return `${v} · ${u.info.latest ? tr('Version {v} is available', { v: esc(u.info.latest) }) : tr('A new version is available')}`;
   if (u.info) return `${v} · ${tr('You have the latest version')}`;
   return v;
 }
@@ -2000,7 +1849,7 @@ function updateText() {
 function updateButton() {
   const u = ui.update || {};
   if (u.progress != null) return '';
-  if (u.info && u.info.available) return `<button class="btn small primary" data-act="update-install">${ic('download')}${tr('Update to {v}', { v: esc(u.info.latest) })}</button>`;
+  if (u.info && u.info.available) return `<button class="btn small primary" data-act="update-install">${S.meta.store ? `${ic('external')}${tr('Open the Store')}` : `${ic('download')}${tr('Update to {v}', { v: esc(u.info.latest) })}`}</button>`;
   return `<button class="btn small" data-act="update-check"${u.checking ? ' disabled' : ''}>${ic('refresh')}${tr('Check now')}</button>`;
 }
 
@@ -2012,11 +1861,17 @@ async function checkUpdate() {
   ui.update = { checking: true };
   refreshUpdateRow();
   const r = await api.updateCheck();
-  ui.update = r && r.error ? { error: "Couldn't reach GitHub. Check your internet and try again" } : { info: r };
+  if (r && !r.error) ui.update = { info: r };
+  else if (S.meta.store) ui.update = { error: "Couldn't reach the Microsoft Store. Check your internet and try again" };
+  else ui.update = { error: "Couldn't reach GitHub. Check your internet and try again" };
   refreshUpdateRow();
 }
 
 async function installUpdate() {
+  if (S.meta.store) { // it opens there, and the Store does the rest
+    api.updateInstall();
+    return;
+  }
   ui.update = { ...(ui.update || {}), progress: 0, error: '' };
   refreshUpdateRow();
   const r = await api.updateInstall();
@@ -2039,7 +1894,9 @@ api.on('update:progress', (p) => {
 api.on('update:available', (info) => {
   ui.update = { info };
   present('toast', {
-    icon: 'download', tone: 'blue', title: tr('Hilal {v} is available', { v: info.latest }), text: tr('Update now, or later from Settings'), duration: 15, tab: 'settings',
-    actions: [{ label: tr('Update'), primary: true, run: () => { expand('settings'); installUpdate(); } }],
+    icon: 'download', tone: 'blue', text: tr('Update now, or later from Settings'),
+    title: info.latest ? tr('Hilal {v} is available', { v: info.latest }) : tr('A new version of Hilal is available'),
+    duration: 15, tab: 'settings/app',
+    actions: [{ label: tr('Update'), primary: true, run: () => { if (!S.meta.store) expand('settings/app'); installUpdate(); } }],
   });
 });
