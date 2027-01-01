@@ -21,17 +21,19 @@ Hilal puts a small, smooth island at the top of your screen, like the Dynamic Is
 • System: CPU, GPU, memory, network and disk at a glance.
 • Bluetooth: battery levels of your earbuds and controllers, with a warning when they're low.
 • Keyboard: a short pop-up when you switch typing language or turn on Caps Lock.
+• Pets: pick one of seven small pets for the island. It sleeps, dances to your music and runs when your PC works hard.
 • Looks: seven themes, including a see-through one, and six highlight colors. In English and Arabic.
 • Prayer times: accurate times for your city, the azan with your choice of voice, music paused for the azan, and short azkar and Quran verses during the day. In Ramadan, countdowns to iftar and suhoor.
 
 Hilal works offline, has no account and no ads, and sends nothing about you anywhere. If you turn on lyrics, it sends the name of the song to lrclib.net to find them. It's free and open source.
 
 **What's new in this version:**
-Hilal 1.6.0: call mode. In a voice call, a small ring next to the island shows how long it is, with mute, the volume of the call and quieter music one click away. Also fixed: a full island no longer cuts off the album cover.
+Hilal 1.7.0: island pets. Pick one of seven small pets. It sleeps on the island, dances to your music and runs when your PC works hard. The settings are simpler, with a list on the side and short pages. Also new: a slimmer Sound tab, the azan by Abdullah Al-Zaili with its own volume control, and a message when a new version is in the Store.
 
 **Features (one per line):**
 Music controls for any player
 Live lyrics on the island
+Seven island pets
 Themes and highlight colors
 English and Arabic interface
 Download links from the island
@@ -76,13 +78,14 @@ Prayer times, azan and azkar
 • النظام: المعالج وكرت الشاشة والذاكرة والشبكة والأقراص بنظرة.
 • البلوتوث: بطاريات السماعات وأذرع التحكم، مع تنبيهٍ حين تنخفض.
 • لوحة المفاتيح: نافذة قصيرة حين تبدّل لغة الكتابة أو تشغّل Caps Lock.
+• رفيق الجزيرة: اختر واحدًا من سبعة رفاق صغار. ينام على الجزيرة، ويرقص على موسيقاك، ويركض حين يعمل جهازك بجهد.
 • المظهر: سبع سمات، منها سمة شفافة، وستة ألوان للتمييز. بالعربية والإنجليزية.
 • مواقيت الصلاة: أوقات دقيقة لمدينتك، والأذان بالصوت الذي تختاره، وإيقاف الموسيقى عند الأذان، وأذكار وآيات قصيرة خلال اليوم. وفي رمضان عدٌّ تنازلي للإفطار ونهاية السحور.
 
 يعمل هلال دون إنترنت، بلا حساب ولا إعلانات، ولا يرسل أي شيء عنك. وإذا شغّلت كلمات الأغاني يرسل اسم الأغنية إلى lrclib.net ليجدها. مجاني ومفتوح المصدر.
 
 **الجديد في هذا الإصدار:**
-هلال 1.6.0: وضع المكالمات. أثناء المكالمة الصوتية تعرض حلقةٌ صغيرة بجانب الجزيرة مدّتها، ومعها الكتم وصوت المكالمة وموسيقى أهدأ بضغطة واحدة. وأُصلح أيضًا: لم تعد الجزيرة الممتلئة تقصّ صورة الألبوم.
+هلال 1.7.0: رفيق الجزيرة. اختر واحدًا من سبعة رفاق صغار، ينام على الجزيرة ويرقص على موسيقاك ويركض حين يعمل جهازك بجهد. والإعدادات أبسط، بقائمة جانبية وصفحات قصيرة. وجديد أيضًا: تبويب صوت أخف، وأذان عبدالله الزيلعي مع تحكّم خاص بمستوى صوته، ورسالة حين يصل إصدار جديد إلى المتجر.
 
 ## Notes for the certification team (Submission options → Notes for certification)
 
@@ -92,5 +95,6 @@ Hilal is a free, open-source desktop app (https://github.com/ahmad3a4/hilal-isla
 - Calls: while a known call app (Discord, Teams, Zoom...) uses the microphone, Hilal shows a call timer. It only asks Windows which app that is, never opens the microphone and never records sound.
 - Mouse hook: installed only while the pointer is over the island, so the scroll wheel changes the volume.
 - FPS counter: optional. When the user presses "Allow", Windows asks for administrator approval (UAC) to add the user to the built-in "Performance Log Users" group, which Windows requires to read game frame times (ETW). Nothing else is changed.
-- Location: used only when the user presses Detect in Settings → Location, to calculate prayer times.
+- Location: used only when the user presses Detect in Settings → Prayer times, to calculate prayer times.
+- Update check: once a day Hilal asks the Store through Windows (StoreContext) whether it has a newer version, and shows a message with a button that opens its Store page. It installs nothing itself.
 - Startup task: Hilal starts at sign-in; users can turn this off in Task Manager → Startup apps.

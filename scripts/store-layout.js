@@ -10,8 +10,8 @@ const H = 1080;
 
 // Colors: [accent, end of the title's gradient]
 const LOOK = {
-  hero: ['#f3c36b', '#ff9f7a'], calls: ['#3ddc97', '#5cc8ff'], lyrics: ['#ffb27a', '#ff86b0'], themes: ['#e2a6ff', '#ff9ac6'], sound: ['#7cc4ff', '#a99bff'],
-  system: ['#5ee0b0', '#7cc4ff'], downloads: ['#6fb1ff', '#8ee6ff'], popups: ['#b7a4ff', '#ff9ac6'], prayer: ['#5ee0a8', '#f3c36b'], azan: ['#f3c36b', '#ffd9a0'],
+  hero: ['#f3c36b', '#ff9f7a'], calls: ['#3ddc97', '#5cc8ff'], lyrics: ['#ffb27a', '#ff86b0'], pets: ['#ffb066', '#ff8fb8'], themes: ['#e2a6ff', '#ff9ac6'], sound: ['#7cc4ff', '#a99bff'],
+  system: ['#5ee0b0', '#7cc4ff'], downloads: ['#6fb1ff', '#8ee6ff'], prayer: ['#5ee0a8', '#f3c36b'], azan: ['#f3c36b', '#ffd9a0'],
 };
 
 // name: [small heading, title line 1, title line 2, text, [short facts]]
@@ -20,31 +20,38 @@ const WORDS = {
     hero: ['Hilal', 'A Dynamic Island', 'for Windows', 'Music, calls, downloads, games and prayer times, in one small island at the top of your screen.', ['Free', 'No ads', 'No account', 'Open source']],
     calls: ['Voice calls', 'See your call', 'at a glance', 'A small ring counts the minutes. Click it for the rest.', ['Mute', 'Call volume', 'Quieter music']],
     lyrics: ['Live lyrics', 'Follow the song', 'line by line', 'The line being sung on the island, and the whole song in the Music tab.', ['Moves with the song', 'Off until you turn it on', 'From lrclib.net']],
+    pets: ['Island pets', 'A small friend', 'on your island', 'It sleeps, dances to your music, and runs when your PC works hard.', ['7 pets', 'Pet it with your mouse', 'Off until you pick one']],
     themes: ['Themes and colors', 'Make the island', 'your own', 'Seven themes. One is glass, and you choose how clear it is.', ['7 themes', '6 colors', 'Follows Windows']],
     sound: ['Sound', 'A volume', 'for every app', 'And the brightness of your screen, all in one place.', ['Mixer', 'Brightness', 'Scroll to change']],
     system: ['Games and system', 'See what your PC', 'is doing', 'Frames per second, processor, graphics, memory and network at a glance.', ['FPS counter', 'Play time', 'GPU temperature']],
     downloads: ['Downloads', 'Copy a link,', 'download it', 'The island asks, you click once, and it shows how far it is.', ['Pause and resume', 'Speed', 'Time left']],
-    popups: ['Pop-ups', 'A short word,', 'then it’s gone', 'Microphone, earbuds, battery, typing language and downloads.', ['Mute shortcut', 'Battery levels', 'Caps Lock']],
     prayer: ['Prayer', 'Prayer times', 'for your city', 'The next prayer on the island, and a reminder before it.', ['Works offline', 'Hijri date', 'Ramadan mode']],
-    azan: ['Azan and azkar', 'The azan,', 'and music pauses', 'In the voice you choose. And short verses and azkar during the day.', ['Three voices', 'Verses', 'Azkar']],
+    azan: ['Azan and azkar', 'The azan,', 'and music pauses', 'In the voice you choose. And short verses and azkar during the day.', ['Four voices', 'Verses', 'Azkar']],
   },
   ar: {
     hero: ['هلال', 'جزيرة ديناميكية', 'لويندوز', 'الموسيقى والمكالمات والتنزيلات والألعاب ومواقيت الصلاة، في جزيرة صغيرة أعلى شاشتك.', ['مجاني', 'بلا إعلانات', 'بلا حساب', 'مفتوح المصدر']],
     calls: ['المكالمات', 'مكالمتك', 'أمام عينيك', 'حلقة صغيرة تعدّ الدقائق. اضغطها لترى الباقي.', ['كتم الميكروفون', 'صوت المكالمة', 'موسيقى أهدأ']],
     lyrics: ['كلمات الأغاني', 'تابع الكلمات', 'سطرًا بسطر', 'السطر الذي يُغنّى الآن على الجزيرة، والأغنية كاملةً في تبويب الموسيقى.', ['تتحرك مع الأغنية', 'متوقفة حتى تشغّلها', 'من lrclib.net']],
+    pets: ['رفيق الجزيرة', 'صديق صغير', 'على جزيرتك', 'ينام، ويرقص على موسيقاك، ويركض حين يعمل جهازك بجهد.', ['7 رفاق', 'امسح عليه بالفأرة', 'لا يظهر حتى تختاره']],
     themes: ['السمات والألوان', 'شكل الجزيرة', 'على ذوقك', 'سبع سمات، منها زجاجية تختار شفافيتها بنفسك.', ['7 سمات', '6 ألوان', 'تلقائي مع ويندوز']],
     sound: ['الصوت', 'لكل تطبيق', 'صوته', 'ومعه سطوع شاشتك، في مكان واحد.', ['مازج الصوت', 'السطوع', 'بعجلة الفأرة']],
     system: ['الألعاب والنظام', 'اعرف ما يفعله', 'جهازك', 'عدّاد الإطارات والمعالج وكرت الشاشة والذاكرة والشبكة بنظرة.', ['عدّاد الإطارات', 'وقت اللعب', 'حرارة كرت الشاشة']],
     downloads: ['التنزيلات', 'انسخ الرابط', 'ونزّله', 'تسألك الجزيرة، فتضغط مرة واحدة، ثم تعرض لك التقدّم.', ['إيقاف ومتابعة', 'السرعة', 'الوقت المتبقي']],
-    popups: ['التنبيهات', 'كلمة قصيرة', 'ثم تختفي', 'الميكروفون والسماعات والبطارية ولغة الكتابة والتنزيلات.', ['اختصار للكتم', 'مستوى البطارية', 'Caps Lock']],
     prayer: ['الصلاة', 'مواقيت الصلاة', 'لمدينتك', 'الصلاة القادمة على الجزيرة، وتنبيه قبل موعدها.', ['دون إنترنت', 'التاريخ الهجري', 'عدّ تنازلي في رمضان']],
-    azan: ['الأذان والأذكار', 'يبدأ الأذان', 'فتتوقف الموسيقى', 'بالصوت الذي تختاره. ومعه آيات وأذكار قصيرة خلال اليوم.', ['ثلاثة أصوات', 'آيات', 'أذكار']],
+    azan: ['الأذان والأذكار', 'يبدأ الأذان', 'فتتوقف الموسيقى', 'بالصوت الذي تختاره. ومعه آيات وأذكار قصيرة خلال اليوم.', ['أربعة أصوات', 'آيات', 'أذكار']],
   },
 };
 const THEME_NAMES = {
   en: { glass: 'Glass', black: 'Black', graphite: 'Graphite', navy: 'Night blue', emerald: 'Emerald', plum: 'Plum', light: 'Light' },
   ar: { glass: 'زجاجي', black: 'أسود', graphite: 'رمادي داكن', navy: 'كحلي', emerald: 'زمردي', plum: 'أرجواني', light: 'فاتح' },
 };
+
+const PETS = [
+  [['mishmish', 'Mishmish', 'مشمش'], ['kiwi', 'Kiwi', 'كيوي']],
+  [['fanak', 'Fanak', 'فنك'], ['batriq', 'Batriq', 'بطريق']],
+  [['dino', 'Dino', 'دينو'], ['qamar', 'Qamar', 'قمر']],
+  [['robo', 'Robo', 'روبو']],
+];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -93,6 +100,16 @@ function picture(name, lang, get) {
       + '<div class="stand"></div>' + put('small-call', 1.75, X, 838) + put('small-download', 1.55, X - 232, 938) + put('mic', 1.18, X + 232, 938),
     calls: () => column([['small-call', 2.05], ['call', 1.4]]),
     lyrics: () => column([['small-lyrics', 2.05], ['lyrics', 1.42]]),
+    pets: () => {
+      const w = 1060;
+      const scale = Math.min(2.1, 480 / Math.max(...PETS.flat().map(([n]) => get(lang, `pet-${n}`).cw)));
+      const label = (t, x, y) => `<p class="label" style="left:${(ar ? w - x : x) - 150}px;top:${y}px">${esc(t)}</p>`;
+      return card(w, 800, 178, wallpaper() + PETS.map((two, r) => two.map(([n, en, arabic], i) => {
+        const x = two.length === 1 ? w / 2 : 277 + i * 506;
+        const y = 62 + r * 182;
+        return put(`pet-${n}`, scale, x, y, w) + label(ar ? arabic : en, x, y + 36 * scale + 14);
+      }).join('')).join(''));
+    },
     themes: () => {
       const w = 1060;
       const names = THEME_NAMES[lang];
@@ -106,7 +123,6 @@ function picture(name, lang, get) {
     sound: () => column([['volume', 1.7], ['sound', 1.4]]),
     system: () => column([['system', 1.5]]),
     downloads: () => column([['link', 1.75], ['downloads', 1.42]]),
-    popups: () => column([['mic', 1.75], ['earbuds', 1.75], ['keyboard', 1.75], ['battery', 1.75], ['done', 1.75]], 38),
     prayer: () => column([['small-prayer', 1.9], ['soon', 1.6], ['prayer', 1.5]], 44),
     azan: () => column([['azan', 1.4], ['verse', 1.3]], 44),
   };
