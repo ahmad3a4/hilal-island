@@ -230,6 +230,8 @@
     Purple: 'بنفسجي',
     Pink: 'وردي',
     Orange: 'برتقالي',
+    'Mishmish the cat': 'القط مشمش',
+    'Lives on the island: sleeps, dances to your music and runs when your PC works hard': 'يعيش على الجزيرة: ينام، ويرقص على موسيقاك، ويركض حين يعمل جهازك بجهد',
 
     // Settings: location and prayer times
     'Location & prayer times': 'الموقع ومواقيت الصلاة',

@@ -301,7 +301,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 /* ----------------------------------------------------------- compact */
 /* A full island (song, FPS, CPU) stops growing here. The title or lyric line gets shorter then,
    so the picture and the numbers always stay whole. */
-.layer-compact { height: 36px; width: max-content; max-width: 540px; }
+.layer-compact { display: flex; height: 36px; width: max-content; max-width: 540px; }
+.c-main { flex: 0 1 auto; min-width: 0; }
 .compact { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px 0 12px; white-space: nowrap; }
 .compact.idle { gap: 8px; }
 .c-art { width: 22px; height: 22px; border-radius: 6px; background: var(--art) center / cover no-repeat; flex: none; display: grid; place-items: center; color: var(--text-3); }
@@ -320,6 +321,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgb(var(--blue-rg
 .c-pct { font-weight: 700; font-size: 12.5px; color: var(--blue); font-variant-numeric: tabular-nums; }
 .c-progress { position: absolute; left: 16px; right: 16px; bottom: 3px; height: 2px; border-radius: 2px; background: rgb(var(--ink) / 0.08); overflow: hidden; }
 .c-progress > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #3b82f6); border-radius: inherit; transition: width 0.5s linear; }
+/* Mishmish, the cat: stands at the start of the closed island */
+.c-pet { display: none; --pet-z: var(--text-2); }
+.has-pet .c-pet { display: block; flex: none; align-self: flex-end; height: 28px; margin-bottom: 2px; margin-inline-start: 10px; }
+.c-pet svg { display: block; }
+[dir="rtl"] .c-pet svg.run { scale: -1 1; } /* runs along the island, not out of it */
+.has-pet .compact { padding-left: 8px; }
+.has-pet .c-mic { margin-inline-end: -4px; }
+.has-pet .c-progress { left: 52px; }
 .c-idle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 8px rgb(var(--hl-rgb) / 0.7); }
 
 .eq { display: flex; align-items: center; gap: 2.5px; height: 14px; flex: none; }
@@ -700,6 +709,8 @@ button.ly:hover { background: var(--card); color: var(--text-2); }
 .island[dir="rtl"] { font-family: var(--font-ar); }
 .prayer, .r-top, .az-top, .m-progress, .m-controls, .kbd-chip { direction: ltr; }
 [dir="rtl"] .compact { padding: 0 12px 0 14px; }
+[dir="rtl"] .has-pet .compact { padding-right: 8px; }
+[dir="rtl"] .has-pet .c-progress { left: 16px; right: 52px; }
 [dir="rtl"] .p-foot { direction: rtl; justify-content: flex-start; }
 [dir="rtl"] .m-controls { justify-content: flex-end; }
 [dir="rtl"] [dir="auto"], [dir="rtl"] .path { text-align: right; }

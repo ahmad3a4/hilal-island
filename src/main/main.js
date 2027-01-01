@@ -393,6 +393,7 @@ function updateVisibility() {
   rebuildTrayMenu();
   syncVolumeKeys();
   syncSysmon();
+  syncPetCpu();
   syncFpsWatch();
 }
 
@@ -688,6 +689,9 @@ function cpuTimes() {
   return { idle, total };
 }
 
+// CPU use in percent between two readings, or null if it can't be told.
+const cpuUsed = (from, to) => (from && to.total > from.total ? Math.round(100 * (1 - (to.idle - from.idle) / (to.total - from.total))) : null);
+
 function sysmonTick() {
   if (demoSystem) {
     send('system', demoSystem());
@@ -695,8 +699,7 @@ function sysmonTick() {
   }
   const now = cpuTimes();
   const cpus = os.cpus();
-  let usage = null;
-  if (cpuBefore && now.total > cpuBefore.total) usage = Math.round(100 * (1 - (now.idle - cpuBefore.idle) / (now.total - cpuBefore.total)));
+  const usage = cpuUsed(cpuBefore, now);
   cpuBefore = now;
   send('system', {
     cpu: { usage, model: cpus[0] ? cpus[0].model.trim() : '', threads: cpus.length },
@@ -722,6 +725,25 @@ function syncSysmon() {
     sysTimer = null;
     helper.send('sysmon', '0');
   }
+}
+
+// Mishmish (Settings > Appearance) runs when the PC works hard, so it needs to know how busy the
+// CPU is: one reading every few seconds, and none while the cat isn't on the screen.
+let petTimer = null;
+function syncPetCpu() {
+  if (!settings) return;
+  const want = !DEMO && islandShown && !state.fullscreen && settings.get().general.pet;
+  if (want === !!petTimer) return;
+  clearInterval(petTimer);
+  petTimer = null;
+  send('cpu', null);
+  if (!want) return;
+  let before = cpuTimes();
+  petTimer = setInterval(() => {
+    const now = cpuTimes();
+    send('cpu', cpuUsed(before, now));
+    before = now;
+  }, 3000);
 }
 
 async function appIcon(file) {
@@ -1228,6 +1250,7 @@ async function start() {
     activity(`fullscreen ${state.fullscreen ? 'on' : 'off'}: ${msg.window || '?'} (Windows state ${msg.state})`);
     updateVisibility();
     send('fullscreen', state.fullscreen);
+    syncPetCpu();
     syncFpsWatch(); // also when the island stays on screen over the game
   });
   helper.on('ready', () => {
@@ -1335,6 +1358,7 @@ async function start() {
       dragOffset = null;
       reposition();
     }
+    if (patch.general && 'pet' in patch.general) syncPetCpu();
     if (patch.general && 'volumeHud' in patch.general) syncVolumeKeys();
     if (patch.general && 'scrollVolume' in patch.general) syncWheelZone();
     if (patch.keyboard) syncKeyboardWatch();

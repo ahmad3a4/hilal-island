@@ -33,6 +33,12 @@ test('still not after closing Hilal without choosing', () => {
   new Settings(app).saveNow();
   return new Settings(app).get().location.confirmed === false;
 });
+test('the cat stays off until you turn it on', () => {
+  fs.writeFileSync(file, JSON.stringify({ location: london, general: { pet: 'yes' } })); // not a value it knows
+  const before = new Settings(app).get().general.pet;
+  saved({ general: { pet: true } });
+  return before === false && new Settings(app).get().general.pet === true;
+});
 test('settings from before Ramadan mode get its defaults', () => {
   fs.writeFileSync(file, JSON.stringify({ location: london }));
   const r = new Settings(app).get().ramadan;

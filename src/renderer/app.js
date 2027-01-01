@@ -45,6 +45,7 @@ const ui = {
 const E = {
   island: $('#island'),
   compact: $('#compact'),
+  compactMain: $('#compact-main'),
   expanded: $('#expanded'),
   bar: $('#bar'),
   views: {
@@ -432,6 +433,7 @@ function activities() {
 
 function renderCompact() {
   if (!S.settings) return;
+  if (typeof syncPet === 'function') syncPet(); // pet.js
   const acts = activities();
   const primary = acts[0] || 'idle';
   let html;
@@ -470,7 +472,7 @@ function renderCompact() {
   if (readout || mic || fps) html = `<div class="c-row">${mic}${html}${fps}${readout}</div>`;
   if (html !== ui.compactHtml) {
     ui.compactHtml = html;
-    E.compact.innerHTML = html;
+    E.compactMain.innerHTML = html;
     if (typeof updateSysReadout === 'function') updateSysReadout();
     if (typeof fillIslandFps === 'function') fillIslandFps();
     fillIslandLyric();
@@ -1051,6 +1053,7 @@ function renderSettings(force = false) {
       swatchesHtml('general.theme', THEME_NAMES, tr('Theme'), themeSwatch)),
     row(tr('Color'), COLOR_NAMES[s.general.color](), swatchesHtml('general.color', COLOR_NAMES, tr('Color'), colorSwatch)),
     s.general.theme === 'glass' ? row(tr('Transparency'), tr('More shows more of what is behind the island, but is harder to read'), rangeHtml('general.transparency', 10, 70, 5)) : '',
+    row(tr('Mishmish the cat'), tr('Lives on the island: sleeps, dances to your music and runs when your PC works hard'), switchHtml('general.pet')),
   ].join(''));
 
   const location = section(tr('Location & prayer times'), 'pin', [
@@ -1485,6 +1488,7 @@ function pointerEnter() {
   E.island.classList.add('hovering');
   clearTimeout(ui.collapseTimer);
   if (ui.mode === 'compact') E.island.classList.add('peek');
+  syncPet(); // wakes up
 }
 
 function pointerLeave() {
@@ -1938,7 +1942,7 @@ function tick() {
   api.on('prayer:pre-alert', (e) => present('toast', preAlertToast(e)));
   api.on('prayer:suhoor', (e) => present('toast', suhoorToast(e)));
   api.on('clipboard:link', (link) => present('toast', clipboardToast(link)));
-  api.on('fullscreen', (v) => { S.fullscreen = v; });
+  api.on('fullscreen', (v) => { S.fullscreen = v; syncPet(); });
   api.on('pointer', (over) => (over ? pointerEnter() : pointerLeave()));
   api.on('window:visible', (visible) => {
     // Nothing is drawn while the island is off screen (the music bars would otherwise keep
