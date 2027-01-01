@@ -25,9 +25,7 @@ function fillCallRing() {
     min.classList.toggle('long', m >= 60);
     min.classList.toggle('longer', m >= 600);
   }
-  const fill = E.bubble.querySelector('.fill');
-  fill.style.transition = sec % 60 ? '' : 'none'; // a new minute starts empty, it doesn't run backwards
-  fill.style.strokeDashoffset = (CALL_RING * (1 - (sec % 60) / 60)).toFixed(2);
+  E.bubble.querySelector('.fill').style.strokeDashoffset = (CALL_RING * (1 - (sec % 60) / 60)).toFixed(2);
 }
 
 // The time changes every second, everything around it stays. It follows the seconds of the call: with
