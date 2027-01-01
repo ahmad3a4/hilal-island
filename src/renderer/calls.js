@@ -52,18 +52,16 @@ function callCardHtml() {
   if (!S.call) return '';
   const mic = S.mic || {};
   const vol = callVolume();
-  return `<div class="snd-card">
-    <div class="snd-row">
+  return `<div class="mx-call">
+    <div class="mx-row" data-row="call">
       <div class="mx-icon">${callIconHtml()}</div>
-      <div class="snd-main">
-        <div class="snd-label"><b${auto()}>${esc(S.call.name)}</b><span>${tr('In a call')} · <span dir="ltr" data-call-time>${callTime()}</span></span></div>
-        ${callSounds().length ? `<div class="snd-ctl">${sliderHtml('call', vol)}<span class="snd-val" data-val="call">${vol}</span></div>` : ''}
-      </div>
+      <div class="mx-name"><b${auto()}>${esc(S.call.name)}</b><span>${tr('In a call')} · <span dir="ltr" data-call-time>${callTime()}</span></span></div>
+      ${callSounds().length ? sliderHtml('call', vol) : '<i class="mx-gap"></i>'}
       ${mic.ok ? `<button class="btn small${mic.muted ? ' danger' : ''}" data-act="mic-toggle">${ic(mic.muted ? 'micOff' : 'mic')}${mic.muted ? tr('Unmute') : tr('Mute')}</button>` : ''}
     </div>
-    <div class="snd-row">
+    <div class="mx-row">
       <div class="mx-icon">${ic('music')}</div>
-      <div class="snd-main"><div class="snd-label"><b>${tr('Quieter music in calls')}</b><span>${tr('It goes back to normal after')}</span></div></div>
+      <div class="mx-name wide"><b>${tr('Quieter music in calls')}</b><span>${tr('It goes back to normal after')}</span></div>
       ${switchHtml('calls.quietMusic')}
     </div>
   </div>`;

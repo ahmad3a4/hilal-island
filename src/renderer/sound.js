@@ -1,6 +1,6 @@
 'use strict';
-// The Sound tab (output volume, screen brightness and a mixer with every app's volume and live
-// level), the volume / brightness pop-up on the island, and scrolling on the island to change
+// The Sound tab (one line each for the output volume, every app and the screen's brightness, with the
+// live level inside the slider), the volume / brightness pop-up on the island, and scrolling on the island to change
 // the volume. Loaded after app.js, whose S, ui, E, api and helpers it uses.
 
 const pct = (v) => Math.round(clamp(Number(v) || 0, 0, 1) * 100);
@@ -20,6 +20,19 @@ function soundApps() {
   return apps;
 }
 
+// The song's cover as a soft glow behind the sliders, like in the Music tab. It changes by itself:
+// drawing the tab again would take the slider out of your hand.
+function showGlow() {
+  const el = E.views.sound.querySelector('.mx-glow');
+  if (!el) return;
+  const art = thumbUrl(activeSession());
+  if (art && art !== el.art) {
+    el.art = art;
+    el.style.backgroundImage = `url('${art}')`;
+  }
+  el.classList.toggle('on', !!art);
+}
+
 function soundKey() {
   const m = S.sound.master;
   const b = S.sound.brightness;
@@ -30,21 +43,28 @@ function soundKey() {
 
 function sliderHtml(kind, value, pid) {
   const label = kind === 'master' ? tr('Volume') : kind === 'brightness' ? tr('Brightness') : kind === 'call' ? tr('Call volume') : tr('App volume');
-  return `<input class="slider" type="range" min="0" max="100" step="1" value="${value}" data-sound="${kind}"${pid != null ? ` data-pid="${pid}"` : ''} style="--p:${value}%" aria-label="${label}" />`;
+  return `<input class="slider" type="range" min="0" max="100" step="1" value="${value}" data-sound="${kind}"${pid != null ? ` data-pid="${pid}"` : ''} style="--p:${value}%" aria-label="${label}" /><span class="mx-val" data-val="${sliderKey(kind, pid)}">${value}</span>`;
+}
+
+// One line: icon, name, slider and number. The icon is the mute button.
+function masterRowHtml(m) {
+  return `<div class="mx-row${m.muted ? ' muted' : ''}" data-row="master">
+    <button class="mx-icon" data-act="sound-mute" title="${m.muted ? tr('Unmute') : tr('Mute')}"><span class="mx-mute">${ic(volumeIcon(m.level, m.muted))}</span></button>
+    <b class="mx-name" title="${esc(m.device || tr('Speakers'))}">${tr('Everything')}</b>
+    ${sliderHtml('master', pct(m.level))}
+  </div>`;
 }
 
 function appRowHtml(a) {
   const pid = a.system ? 0 : a.pid;
-  const vol = pct(a.volume);
-  const icon = a.icon ? `<img src="${a.icon}" alt="" />` : ic(a.system ? 'bell' : 'music');
+  const name = esc(a.system ? tr('System sounds') : a.name);
   return `<div class="mx-row${a.muted ? ' muted' : ''}" data-row="${pid}">
-    <div class="mx-icon">${icon}</div>
-    <div class="snd-main">
-      <div class="snd-label"><b${auto()}>${esc(a.system ? tr('System sounds') : a.name)}</b></div>
-      <div class="snd-ctl">${sliderHtml('app', vol, pid)}<span class="snd-val" data-val="app-${pid}">${vol}</span></div>
-      <div class="lvl" data-lvl="${a.system ? 'system' : a.pid}"><i></i></div>
-    </div>
-    <button class="icon-btn mx-mute${a.muted ? ' on' : ''}" data-act="sound-app-mute" data-pid="${pid}" title="${a.muted ? tr('Unmute') : tr('Mute')}">${ic(a.muted ? 'volumeX' : 'volume')}</button>
+    <button class="mx-icon" data-act="sound-app-mute" data-pid="${pid}" title="${a.muted ? tr('Unmute') : tr('Mute')}">
+      <span class="mx-app">${a.icon ? `<img src="${a.icon}" alt="" />` : ic(a.system ? 'bell' : 'music')}</span>
+      <span class="mx-mute">${ic(a.muted ? 'volumeX' : 'volume')}</span>
+    </button>
+    <b class="mx-name"${auto()} title="${name}">${name}</b>
+    ${sliderHtml('app', pct(a.volume), pid)}
   </div>`;
 }
 
@@ -57,31 +77,19 @@ function renderSound() {
     v.innerHTML = `${callCardHtml()}<div class="empty">${ic('volumeX')}<b>${tr('No sound output')}</b><span>${tr('Connect speakers or headphones and they show up here.')}</span></div>`;
     return;
   }
-  const vol = pct(m.level);
   const apps = soundApps();
   const rows = !apps ? `<div class="mx-empty">${tr('Looking for apps...')}</div>`
     : apps.length ? apps.map(appRowHtml).join('') : `<div class="mx-empty">${tr('No app is using sound right now.')}</div>`;
-  v.innerHTML = `<div class="sound">${callCardHtml()}
-    <div class="snd-card">
-      <div class="snd-row">
-        <button class="snd-btn${m.muted ? ' off' : ''}" data-act="sound-mute" title="${m.muted ? tr('Unmute') : tr('Mute')}">${ic(volumeIcon(m.level, m.muted))}</button>
-        <div class="snd-main">
-          <div class="snd-label"><b>${tr('Volume')}</b><span${auto()}>${esc(m.device || tr('Speakers'))}</span></div>
-          <div class="snd-ctl">${sliderHtml('master', vol)}<span class="snd-val" data-val="master">${vol}</span></div>
-          <div class="lvl" data-lvl="master"><i></i></div>
-        </div>
-      </div>
-      ${b && b.supported ? `<div class="snd-row">
-        <div class="snd-btn sun">${ic('sun')}</div>
-        <div class="snd-main">
-          <div class="snd-label"><b>${tr('Brightness')}</b><span>${b.method === 'wmi' ? tr('Built-in screen') : tr('Monitor')}</span></div>
-          <div class="snd-ctl">${sliderHtml('brightness', b.level)}<span class="snd-val" data-val="brightness">${b.level}</span></div>
-        </div>
-      </div>` : ''}
-    </div>
-    <div class="s-title">${ic('sliders')}${tr('Apps')}</div>
-    <div class="mx-list">${rows}</div>
+  v.innerHTML = `<div class="mx-glow"></div><div class="sound">${callCardHtml()}
+    ${masterRowHtml(m)}
+    ${rows}
+    ${b && b.supported ? `<div class="mx-row sun">
+      <div class="mx-icon">${ic('sun')}</div>
+      <b class="mx-name" title="${b.method === 'wmi' ? tr('Built-in screen') : tr('Monitor')}">${tr('Brightness')}</b>
+      ${sliderHtml('brightness', b.level)}
+    </div>` : ''}
   </div>`;
+  showGlow();
 }
 
 // Values changed somewhere (keys, other apps, the mixer list): update the open tab in place.
@@ -96,16 +104,10 @@ function updateSound() {
     setGeometry();
     return;
   }
-  const v = E.views.sound;
   const m = S.sound.master;
   if (m && m.ok) {
     setSlider('master', null, pct(m.level));
-    const btn = v.querySelector('[data-act="sound-mute"]');
-    if (btn) {
-      btn.classList.toggle('off', !!m.muted);
-      btn.innerHTML = ic(volumeIcon(m.level, m.muted));
-      btn.title = m.muted ? tr('Unmute') : tr('Mute');
-    }
+    setMuted('master', m.muted, volumeIcon(m.level, m.muted));
   }
   const b = S.sound.brightness;
   if (b && b.supported) setSlider('brightness', null, b.level);
@@ -113,15 +115,18 @@ function updateSound() {
   for (const a of soundApps() || []) {
     const pid = a.system ? 0 : a.pid;
     setSlider('app', pid, pct(a.volume));
-    const row = v.querySelector(`[data-row="${pid}"]`);
-    if (row) row.classList.toggle('muted', !!a.muted);
-    const mute = v.querySelector(`[data-act="sound-app-mute"][data-pid="${pid}"]`);
-    if (mute) {
-      mute.classList.toggle('on', !!a.muted);
-      mute.innerHTML = ic(a.muted ? 'volumeX' : 'volume');
-      mute.title = a.muted ? tr('Unmute') : tr('Mute');
-    }
+    setMuted(pid, a.muted, a.muted ? 'volumeX' : 'volume');
   }
+}
+
+const soundRow = (key) => E.views.sound.querySelector(`[data-row="${key}"]`);
+
+function setMuted(key, muted, icon) {
+  const row = soundRow(key);
+  if (!row) return;
+  row.classList.toggle('muted', !!muted);
+  row.querySelector('.mx-mute').innerHTML = ic(icon);
+  row.querySelector('.mx-icon').title = muted ? tr('Unmute') : tr('Mute');
 }
 
 function sliderKey(kind, pid) {
@@ -140,15 +145,18 @@ function setSlider(kind, pid, value) {
   if (out) out.textContent = value;
 }
 
+// Live levels: the bright part of a slider. Windows measures an app before its volume is applied, so
+// the stylesheet shows the level as a share of the volume: full is as loud as the slider allows.
 function showPeaks(p) {
   if (ui.mode !== 'expanded' || ui.tab !== 'sound' || !p) return;
-  const v = E.views.sound;
   const set = (key, val) => {
-    const el = v.querySelector(`[data-lvl="${key}"] > i`);
-    if (el) el.style.width = `${Math.round(clamp(Number(val) || 0, 0, 1) * 100)}%`;
+    const row = soundRow(key);
+    if (row) row.style.setProperty('--l', clamp(Number(val) || 0, 0, 1).toFixed(2));
   };
+  const apps = p.apps || {};
   set('master', p.master);
-  for (const [k, val] of Object.entries(p.apps || {})) set(k, val);
+  for (const [k, val] of Object.entries(apps)) set(k === 'system' ? 0 : k, val);
+  if (S.call) set('call', Math.max(0, ...callSounds().map((a) => apps[a.pid] || 0)));
 }
 
 // Live levels are only read while the Sound tab is open.

@@ -129,6 +129,7 @@
 
     // sound
     Volume: 'مستوى الصوت',
+    Everything: 'كل الأصوات',
     'App volume': 'صوت التطبيق',
     'Call volume': 'صوت المكالمة',
     'It goes back to normal after': 'تعود كما كانت بعدها',
@@ -136,7 +137,6 @@
     'Built-in screen': 'الشاشة المدمجة',
     Monitor: 'الشاشة',
     Speakers: 'مكبرات الصوت',
-    Apps: 'التطبيقات',
     'System sounds': 'أصوات النظام',
     Mute: 'كتم',
     Unmute: 'إلغاء الكتم',

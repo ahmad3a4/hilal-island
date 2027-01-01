@@ -622,7 +622,7 @@ function refreshMedia() {
     } else {
       updateMusicProgress();
     }
-  }
+  } else if (ui.tab === 'sound') showGlow();
 }
 
 function extractColor(key, dataUrl) {

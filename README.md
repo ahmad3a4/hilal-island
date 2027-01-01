@@ -68,7 +68,7 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 
 <img src="docs/screenshots/sound.png" alt="The Sound tab: volume, monitor brightness and every app's volume with live levels" />
 
-- **A volume mixer on the island.** The Sound tab shows the volume of your speakers or headphones, your screen's brightness, and every app that plays sound, each with its own slider, mute button and live level.
+- **A volume mixer on the island.** The Sound tab has one line for everything you hear, one for each app that plays sound, and one for your screen's brightness. The bright part of a slider moves with the sound. Click an app's icon to mute it.
 - **A nicer volume pop-up.** Press the volume keys and the island shows the new volume instead of the Windows pop-up. In fullscreen games and videos the keys work as usual.
 - **Scroll on the island** to change the volume, or hold **Shift** while scrolling to change the brightness.
 - Brightness works on laptop screens and on most external monitors (through DDC/CI, which some monitors have to switch on in their own menu).
