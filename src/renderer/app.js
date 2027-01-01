@@ -436,11 +436,12 @@ function renderCompact() {
   if (typeof syncPet === 'function') syncPet(); // pet.js
   const acts = activities();
   const primary = acts[0] || 'idle';
+  const moon = S.settings.general.pet === 'qamar' && !S.fullscreen ? '' : ic('moon', 'gold'); // one moon is enough
   let html;
   if (primary === 'countdown') {
     const np = nextPrayer();
     const fast = currentFast();
-    html = `<div class="compact" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(fast && fast.time === np.time ? fast.name : np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
+    html = `<div class="compact" dir="rtl">${moon}<span class="c-name">${esc(fast && fast.time === np.time ? fast.name : np.name)}</span><span class="c-sub">بعد</span><span class="c-count" dir="ltr">${fmtCountdown(np.time - Date.now())}</span></div>`;
   } else if (primary === 'download') {
     const ds = activeDownloads();
     const p = overallProgress();
@@ -458,8 +459,8 @@ function renderCompact() {
     const np = nextPrayer();
     const fast = currentFast();
     html = fast && (S.settings.ramadan.allDay || fast.time === np.time)
-      ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${fast.name}</span><span class="c-sub">بعد</span>${countdownHtml(fast.time - Date.now())}</div>`
-      : np ? `<div class="compact idle" dir="rtl">${ic('moon', 'gold')}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
+      ? `<div class="compact idle" dir="rtl">${moon}<span class="c-name">${fast.name}</span><span class="c-sub">بعد</span>${countdownHtml(fast.time - Date.now())}</div>`
+      : np ? `<div class="compact idle" dir="rtl">${moon}<span class="c-name">${esc(np.name)}</span><span class="c-sub" dir="ltr">${fmtTime(np.time)}</span></div>`
       : cityChosen() ? '<div class="compact idle"><span class="c-idle-dot"></span></div>'
         : `<div class="compact idle">${ic('pin', 'gold')}<span class="c-title">${tr('Choose your city')}</span></div>`;
   }
@@ -993,7 +994,9 @@ const COLOR_NAMES = {
   gold: () => tr('Gold'), green: () => tr('Green'), blue: () => tr('Blue'), purple: () => tr('Purple'), pink: () => tr('Pink'), orange: () => tr('Orange'),
 };
 
-const PET_NAMES = { off: () => tr('None'), mishmish: () => tr('Mishmish'), kiwi: () => tr('Kiwi') };
+const PET_NAMES = {
+  off: () => tr('None'), mishmish: () => tr('Mishmish'), kiwi: () => tr('Kiwi'), fanak: () => tr('Fanak'), qamar: () => tr('Qamar'), dino: () => tr('Dino'), batriq: () => tr('Batriq'), robo: () => tr('Robo'),
+};
 
 // Small previews to pick from. data-theme and data-hl give each one the colors it stands for.
 function swatchesHtml(p, names, label, look) {
@@ -1946,7 +1949,7 @@ function tick() {
   api.on('prayer:pre-alert', (e) => present('toast', preAlertToast(e)));
   api.on('prayer:suhoor', (e) => present('toast', suhoorToast(e)));
   api.on('clipboard:link', (link) => present('toast', clipboardToast(link)));
-  api.on('fullscreen', (v) => { S.fullscreen = v; syncPet(); });
+  api.on('fullscreen', (v) => { S.fullscreen = v; renderCompact(); });
   api.on('pointer', (over) => (over ? pointerEnter() : pointerLeave()));
   api.on('window:visible', (visible) => {
     // Nothing is drawn while the island is off screen (the music bars would otherwise keep

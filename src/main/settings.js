@@ -83,7 +83,7 @@ function createDefaults(app) {
       theme: THEMES.DEFAULT, // the look of the island, see src/shared/themes.js
       color: THEMES.DEFAULT_COLOR, // its highlight color
       transparency: 30, // how see-through the Glass theme is, in percent
-      pet: 'off', // who lives on the closed island, see src/shared/pet.js
+      pet: 'off', // who lives on the closed island, see src/shared/pets.js
       launchAtStartup: false,
       hideInFullscreen: true,
       timeFormat: '12h',

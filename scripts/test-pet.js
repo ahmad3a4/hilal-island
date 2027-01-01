@@ -3,6 +3,8 @@
 //
 // Usage: node scripts/test-pet.js
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const PET = require('../src/shared/pet');
 
 let failed = 0;
@@ -37,21 +39,23 @@ for (const [name, m] of PET.names.flatMap((n) => PET.moods.map((x) => [n, x]))) 
   const closed = (svg.match(/<\/(svg|g)>/g) || []).length;
   if (open !== closed) problems.push(`${open} groups are opened, ${closed} closed`);
   if (/undefined|NaN|null/.test(svg)) problems.push('a number is missing in the drawing');
-  const first = JSON.stringify(Object.keys(PET.frame(m, 0)));
+  const first = JSON.stringify(Object.keys(PET.frame(name, m, 0)));
   const pictures = new Set();
   for (let n = 0; n < 200; n++) {
-    const frame = PET.frame(m, n);
+    const frame = PET.frame(name, m, n);
     pictures.add(JSON.stringify(frame));
     // a part that is left out of one picture would stay where it was in the one before
     if (JSON.stringify(Object.keys(frame)) !== first) problems.push(`picture ${n} moves other parts`);
     if (/undefined|NaN|null/.test(JSON.stringify(frame))) problems.push(`a number is missing in picture ${n}`);
   }
-  for (const part of inDrawing) if (!(part in PET.frame(m, 0))) problems.push(`${part} is in the drawing but never moves`);
-  for (const part of Object.keys(PET.frame(m, 0))) if (!inDrawing.has(part)) problems.push(`${part} moves but isn't in the drawing`);
+  for (const part of inDrawing) if (!(part in PET.frame(name, m, 0))) problems.push(`${part} is in the drawing but never moves`);
+  for (const part of Object.keys(PET.frame(name, m, 0))) if (!inDrawing.has(part)) problems.push(`${part} moves but isn't in the drawing`);
   if (pictures.size < 2) problems.push('it stands still');
   test(`${name}, ${m}: the drawing and its ${pictures.size} pictures fit together`, problems);
 }
 
+const picker = /const PET_NAMES = \{([\s\S]*?)\n\};/.exec(fs.readFileSync(path.join(__dirname, '../src/renderer/app.js'), 'utf8').replace(/\r\n/g, '\n'));
+test('the settings show every pet, and None first', !!picker && [...picker[1].matchAll(/(\w+): \(\) =>/g)].map((m) => m[1]).join() === ['off', ...PET.names].join());
 test('every pet has a face of its own to pick it by', new Set(PET.names.map(PET.face)).size === PET.names.length && PET.names.every((n) => !/undefined|data-p/.test(PET.face(n))));
 
 console.log(`\n${failed ? `${failed} failed` : 'All passed'}`);

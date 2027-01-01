@@ -107,9 +107,9 @@ Everything is in the island itself (the gear icon): location and calculation met
 
 **Themes.** Under Settings → *Appearance*, pick a theme (Black, Graphite, Night blue, Emerald, Plum, Glass, Light, or Automatic to follow the light or dark mode of Windows) and a highlight color (gold, green, blue, purple, pink or orange). Glass lets you see what is behind the island, with a slider for how much.
 
-**Island pet.** Under Settings → *Appearance* → **Island pet**, choose a small cat to live on the island: **Mishmish**, who is orange, or **Kiwi**, who is gray with green eyes. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. It stays away from fullscreen games and videos.
+**Island pet.** Under Settings → *Appearance* → **Island pet**, choose who lives on the island: **Mishmish** the orange cat, **Kiwi** the gray cat, **Fanak** the desert fox, **Qamar** the moon, **Dino** the dinosaur, **Batriq** the penguin or **Robo** the robot. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. It stays away from fullscreen games and videos.
 
-<img src="docs/screenshots/pet.png" width="75%" alt="The cats on the island: Mishmish asleep, Kiwi dancing to a song, Kiwi awake, and Mishmish running while the CPU is busy" />
+<img src="docs/screenshots/pet.png" width="75%" alt="The seven island pets: some asleep, some awake, some dancing to a song, and the penguin sliding along while the CPU is busy" />
 
 The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
 

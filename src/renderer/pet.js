@@ -1,7 +1,7 @@
 'use strict';
-// The pet on the closed island, Mishmish or Kiwi (Settings > Appearance). It has a place of its own
-// next to the texts, so it keeps moving when those are drawn again. The drawings and the moods are
-// in shared/pet.js. Loaded after app.js, whose S, ui, E, api and helpers it uses.
+// The pet on the closed island (Settings > Appearance). It has a place of its own next to the texts,
+// so it keeps moving when those are drawn again. The drawings are in shared/pets.js, the moods in
+// shared/pet.js. Loaded after app.js, whose S, ui, E, api and helpers it uses.
 
 const pet = { el: $('#pet'), name: '', mood: '', n: 0, parts: [], timer: null, pace: 0, cpu: null, busy: false, seen: 0 };
 const PET_STAYS_UP = 5000; // after the mouse left, before it falls asleep again
@@ -40,7 +40,7 @@ function syncPet() {
 }
 
 function drawPet() {
-  const now = PET.frame(pet.mood, pet.n);
+  const now = PET.frame(pet.name, pet.mood, pet.n);
   for (const el of pet.parts) {
     for (const [name, value] of Object.entries(now[el.dataset.p])) el.setAttribute(name, value);
   }

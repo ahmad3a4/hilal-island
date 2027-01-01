@@ -234,6 +234,11 @@
     'Sleeps on the island, dances to your music and runs when your PC works hard': 'ينام على الجزيرة، ويرقص على موسيقاك، ويركض حين يعمل جهازك بجهد',
     Mishmish: 'مشمش',
     Kiwi: 'كيوي',
+    Fanak: 'فنك',
+    Qamar: 'قمر',
+    Dino: 'دينو',
+    Batriq: 'بطريق',
+    Robo: 'روبو',
 
     // Settings: location and prayer times
     'Location & prayer times': 'الموقع ومواقيت الصلاة',
