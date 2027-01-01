@@ -727,12 +727,12 @@ function syncSysmon() {
   }
 }
 
-// Mishmish (Settings > Appearance) runs when the PC works hard, so it needs to know how busy the
-// CPU is: one reading every few seconds, and none while the cat isn't on the screen.
+// The pet (Settings > Appearance) runs when the PC works hard, so it needs to know how busy the
+// CPU is: one reading every few seconds, and none while there is no pet on the screen.
 let petTimer = null;
 function syncPetCpu() {
   if (!settings) return;
-  const want = !DEMO && islandShown && !state.fullscreen && settings.get().general.pet;
+  const want = !DEMO && islandShown && !state.fullscreen && settings.get().general.pet !== 'off';
   if (want === !!petTimer) return;
   clearInterval(petTimer);
   petTimer = null;

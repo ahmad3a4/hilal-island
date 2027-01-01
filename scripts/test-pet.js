@@ -1,5 +1,5 @@
-// Tests Mishmish, the cat on the island: when it sleeps, dances and runs, and that every part that
-// moves is really in its drawing. Runs offline.
+// Tests the pets on the island: when they sleep, dance and run, and that every part that moves is
+// really in their drawings. Runs offline.
 //
 // Usage: node scripts/test-pet.js
 'use strict';
@@ -29,8 +29,8 @@ test('it runs faster when the PC works harder', ms(50) > ms(75) && ms(75) > ms(1
 test('never faster than 15 pictures a second, never in slow motion', [null, undefined, -5, 0, 50, 100, 400].map(ms).every((t) => t >= 66 && t <= 125));
 test('the other moods have a steady pace', PET.moods.filter((m) => m !== 'run').every((m) => PET.pace(m, 10) === PET.pace(m, 99) && PET.pace(m) >= 100));
 
-for (const m of PET.moods) {
-  const svg = PET.svg(m);
+for (const [name, m] of PET.names.flatMap((n) => PET.moods.map((x) => [n, x]))) {
+  const svg = PET.svg(name, m);
   const inDrawing = new Set([...svg.matchAll(/data-p="(\w+)"/g)].map((x) => x[1]));
   const problems = [];
   const open = (svg.match(/<(svg|g)\b/g) || []).length;
@@ -49,8 +49,10 @@ for (const m of PET.moods) {
   for (const part of inDrawing) if (!(part in PET.frame(m, 0))) problems.push(`${part} is in the drawing but never moves`);
   for (const part of Object.keys(PET.frame(m, 0))) if (!inDrawing.has(part)) problems.push(`${part} moves but isn't in the drawing`);
   if (pictures.size < 2) problems.push('it stands still');
-  test(`${m}: the drawing and its ${pictures.size} pictures fit together`, problems);
+  test(`${name}, ${m}: the drawing and its ${pictures.size} pictures fit together`, problems);
 }
+
+test('every pet has a face of its own to pick it by', new Set(PET.names.map(PET.face)).size === PET.names.length && PET.names.every((n) => !/undefined|data-p/.test(PET.face(n))));
 
 console.log(`\n${failed ? `${failed} failed` : 'All passed'}`);
 process.exit(failed ? 1 : 0);

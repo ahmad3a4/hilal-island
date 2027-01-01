@@ -993,6 +993,8 @@ const COLOR_NAMES = {
   gold: () => tr('Gold'), green: () => tr('Green'), blue: () => tr('Blue'), purple: () => tr('Purple'), pink: () => tr('Pink'), orange: () => tr('Orange'),
 };
 
+const PET_NAMES = { off: () => tr('None'), mishmish: () => tr('Mishmish'), kiwi: () => tr('Kiwi') };
+
 // Small previews to pick from. data-theme and data-hl give each one the colors it stands for.
 function swatchesHtml(p, names, label, look) {
   const val = getPath(S.settings, p);
@@ -1005,6 +1007,7 @@ const themeSwatch = (v) => (v === 'auto'
   ? { cls: ' auto', html: '<i data-theme="black"></i><i data-theme="light"></i>' }
   : { attrs: `data-theme="${v}" data-hl="${S.settings.general.color}"`, html: '<i></i><b></b>' });
 const colorSwatch = (v) => ({ cls: ' color', attrs: `data-hl="${v}"` });
+const petSwatch = (v) => ({ cls: ' pet', html: v === 'off' ? ic('x') : PET.face(v) });
 
 function chipHtml(p, label, ar = false) {
   return `<button class="chip${ar ? ' ar' : ''}${getPath(S.settings, p) ? ' on' : ''}" data-act="set-toggle" data-path="${p}">${esc(label)}</button>`;
@@ -1025,7 +1028,7 @@ function section(title, iconName, rows, note = '') {
 
 function settingsStructureKey() {
   const s = S.settings;
-  return [s.lyrics.enabled, s.calls.enabled, s.general.theme, s.general.color, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
+  return [s.lyrics.enabled, s.calls.enabled, s.general.theme, s.general.color, s.general.pet, S.prayer && S.prayer.ramadanStart, s.location.cityId === 'custom', s.azan.voice === 'custom', s.azan.fajrVoice === 'custom', ui.showAdjust, s.azan.customFile, s.azan.fajrCustomFile, s.downloads.folder, ui.sheet && ui.sheet.id, !!s.general.islandOffset, s.general.lockPosition, s.general.hideInFullscreen, S.fps && S.fps.available, S.fps && S.fps.requested, ui.update && JSON.stringify(ui.update), S.mic && S.mic.muted, S.mic && S.mic.ok, S.mic && S.mic.shortcutOk, s.mic.shortcut, ui.recShortcut, ui.recPreview, ui.recError].join('|');
 }
 
 function renderSettings(force = false) {
@@ -1053,7 +1056,8 @@ function renderSettings(force = false) {
       swatchesHtml('general.theme', THEME_NAMES, tr('Theme'), themeSwatch)),
     row(tr('Color'), COLOR_NAMES[s.general.color](), swatchesHtml('general.color', COLOR_NAMES, tr('Color'), colorSwatch)),
     s.general.theme === 'glass' ? row(tr('Transparency'), tr('More shows more of what is behind the island, but is harder to read'), rangeHtml('general.transparency', 10, 70, 5)) : '',
-    row(tr('Mishmish the cat'), tr('Lives on the island: sleeps, dances to your music and runs when your PC works hard'), switchHtml('general.pet')),
+    row(tr('Island pet'), s.general.pet === 'off' ? tr('Sleeps on the island, dances to your music and runs when your PC works hard') : PET_NAMES[s.general.pet](),
+      swatchesHtml('general.pet', PET_NAMES, tr('Island pet'), petSwatch)),
   ].join(''));
 
   const location = section(tr('Location & prayer times'), 'pin', [

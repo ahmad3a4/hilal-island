@@ -87,7 +87,7 @@ Works with any app that uses the Windows media controls, such as Spotify, YouTub
 - **FPS counter.** In fullscreen games, a small FPS counter appears in the corner you choose instead of the island. It reads Windows' own frame events, like Game Bar does, so nothing touches the game and it's safe with anti-cheat. Windows asks for an administrator's OK once (Settings → System → **Allow**), then you sign out and back in. Works with DirectX games.
 - **Bluetooth battery.** When your headphones, controller or mouse connect, the island shows it with the battery level, and it warns you at 20% and 10%. The System tab lists your Bluetooth devices. PlayStation controllers show their battery over USB, or over Bluetooth while Steam is running.
 - **Play time.** How long you played each game today and this week, with a 7-day chart in the System tab. It counts the games Windows knows (the same list Game Bar uses) and games in Steam, Epic and other game folders, while they're open in fullscreen. Videos and browsers never count.
-- It only takes readings while you're looking (or while that readout is on), and never during fullscreen games. Mishmish the cat, if you turn it on, looks at the CPU every 3 seconds.
+- It only takes readings while you're looking (or while that readout is on), and never during fullscreen games. The island pet, if you choose one, looks at the CPU every 3 seconds.
 
 ### Downloads
 
@@ -107,9 +107,9 @@ Everything is in the island itself (the gear icon): location and calculation met
 
 **Themes.** Under Settings → *Appearance*, pick a theme (Black, Graphite, Night blue, Emerald, Plum, Glass, Light, or Automatic to follow the light or dark mode of Windows) and a highlight color (gold, green, blue, purple, pink or orange). Glass lets you see what is behind the island, with a slider for how much.
 
-**Mishmish the cat.** Turn on Settings → *Appearance* → **Mishmish the cat** and a small cat lives on the island. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. It stays away from fullscreen games and videos.
+**Island pet.** Under Settings → *Appearance* → **Island pet**, choose a small cat to live on the island: **Mishmish**, who is orange, or **Kiwi**, who is gray with green eyes. It sleeps when nothing happens, wakes up when your mouse comes near, dances while music plays, and runs when your PC works hard, faster the harder it works. It stays away from fullscreen games and videos.
 
-<img src="docs/screenshots/pet.png" width="75%" alt="Mishmish the cat on the island: asleep, dancing to a song, awake, and running while the CPU is busy" />
+<img src="docs/screenshots/pet.png" width="75%" alt="The cats on the island: Mishmish asleep, Kiwi dancing to a song, Kiwi awake, and Mishmish running while the CPU is busy" />
 
 The interface is in English or Arabic (right to left). It follows the language of Windows; to choose one yourself, open Settings → *Language · اللغة*. Prayer names, verses and azkar are always in Arabic.
 
@@ -159,7 +159,7 @@ npm run dist     # build the installer into dist/
 npm run dist:store  # build the Microsoft Store package (needs store.json, see scripts/build-store.js)
 ```
 
-Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, the themes, updates, the downloader, the lyrics, the cat and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
+Other scripts: `npm test` runs the offline tests (which azans sound, your settings file, the Arabic translation, the themes, updates, the downloader, the lyrics, the island pets and the native helper), `npm run test:prayer` compares the prayer times with the Aladhan API, `npm run test:downloads` checks the downloader against a local server that imitates difficult hosts, `npm run fetch:ayat` re-downloads the verses from Tanzil, and `scripts/screenshots.ps1` retakes the screenshots in this README.
 
 ## How it works
 

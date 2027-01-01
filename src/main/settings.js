@@ -83,7 +83,7 @@ function createDefaults(app) {
       theme: THEMES.DEFAULT, // the look of the island, see src/shared/themes.js
       color: THEMES.DEFAULT_COLOR, // its highlight color
       transparency: 30, // how see-through the Glass theme is, in percent
-      pet: false, // Mishmish, a cat on the closed island
+      pet: 'off', // who lives on the closed island, see src/shared/pet.js
       launchAtStartup: false,
       hideInFullscreen: true,
       timeFormat: '12h',
@@ -97,6 +97,7 @@ function createDefaults(app) {
 }
 
 const THEMES = require('../shared/themes');
+const PET = require('../shared/pet');
 
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -153,7 +154,7 @@ function sanitize(s, d) {
   if (!THEMES.names.includes(s.general.theme)) s.general.theme = THEMES.DEFAULT;
   if (!THEMES.colors.includes(s.general.color)) s.general.color = THEMES.DEFAULT_COLOR;
   s.general.transparency = Math.round(clamp(s.general.transparency, 10, 70, d.general.transparency));
-  s.general.pet = s.general.pet === true;
+  if (!PET.names.includes(s.general.pet)) s.general.pet = 'off';
   if (!['12h', '24h'].includes(s.general.timeFormat)) s.general.timeFormat = '12h';
   s.general.islandOffset = Math.round(clamp(s.general.islandOffset, 0, 4000, 0));
   s.general.lockPosition = s.general.lockPosition === true;

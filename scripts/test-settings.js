@@ -33,11 +33,13 @@ test('still not after closing Hilal without choosing', () => {
   new Settings(app).saveNow();
   return new Settings(app).get().location.confirmed === false;
 });
-test('the cat stays off until you turn it on', () => {
-  fs.writeFileSync(file, JSON.stringify({ location: london, general: { pet: 'yes' } })); // not a value it knows
-  const before = new Settings(app).get().general.pet;
-  saved({ general: { pet: true } });
-  return before === false && new Settings(app).get().general.pet === true;
+test('no pet lives on the island until you choose one, and unknown ones are ignored', () => {
+  const odd = ['dog', true, null, 7].map((pet) => {
+    fs.writeFileSync(file, JSON.stringify({ location: london, general: { pet } }));
+    return new Settings(app).get().general.pet;
+  });
+  saved({ general: { pet: 'kiwi' } });
+  return odd.every((p) => p === 'off') && new Settings(app).get().general.pet === 'kiwi';
 });
 test('settings from before Ramadan mode get its defaults', () => {
   fs.writeFileSync(file, JSON.stringify({ location: london }));
